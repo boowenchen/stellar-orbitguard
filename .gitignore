@@ -1,0 +1,23 @@
+# Rust / Soroban build outputs
+target/
+Cargo.lock
+test_snapshots/
+
+# Node
+node_modules/
+npm-debug.log*
+
+# Local secrets & keys (NEVER commit)
+.env
+.env.*
+*.secret
+*.key
+.stellar/
+.secrets/
+.tools/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

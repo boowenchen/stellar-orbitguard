@@ -1,0 +1,16 @@
+[package]
+name = "orbit-guard"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "On-chain spending policy vault, merchant allowlist, escrow, and x402 payment guard for autonomous AI agents on Stellar Soroban (Protocol 30)."
+
+[lib]
+crate-type = ["cdylib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
