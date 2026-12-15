@@ -59,6 +59,7 @@ Human Owner (cold key)                 Autonomous AI Agent (hot key)
 | 6 | `pay_x402` (12.5 XLM + Receipt #1) | `6210524` | [`09b1caddb30a...a6c7d32`](https://stellar.expert/explorer/testnet/tx/09b1caddb30ab425e5b39ebabd6d44bae69307f870d9102bfa083a2f0a6c7d32) |
 | 7 | `create_escrow` (10 XLM, 1h TTL) | `6210525` | [`9ec19d734320...0e32cd5`](https://stellar.expert/explorer/testnet/tx/9ec19d734320cc324a61da6d07413a2b80a9f8d600f606716e700a0ee0e32cd5) |
 | 8 | `release_escrow` (Escrow #1) | `6210526` | [`77dde7609c7c...c819704`](https://stellar.expert/explorer/testnet/tx/77dde7609c7cc6d31e806da15584ca19c96ebedb0582e30cc57485af2c819704) |
+| 9 | `pay_x402` (1 XLM + Receipt #2, 2026-12-15 live demo) | `6264554` | [`e7b103e8b92c...01d7f99`](https://stellar.expert/explorer/testnet/tx/e7b103e8b92c5bfa9071eee88a2c63dcbc3ee36c86bc177963324c1d901d7f99) |
 
 ---
 
@@ -140,7 +141,7 @@ Example MCP client configuration (`claude_desktop_config.json` / Cursor / Antigr
 
 ## Scope & Honest Status
 
-- **Finished & Verified Live on Testnet**: Complete Soroban Rust contract (`soroban-sdk 30.0.0`, 20 exported functions, 5 Rust unit test suites), live Protocol 30 Testnet deployment + 6 verified lifecycle transactions, `@stellar/stellar-sdk 17.4.0` client with typed error decoding, runnable HTTP 402 merchant verification server, stdio JSON-RPC 2.0 MCP server (6 tools), and automated integration test suite.
+- **Finished & Verified Live on Testnet**: Complete Soroban Rust contract (`soroban-sdk 30.0.0`, 20 exported functions, 5 Rust unit test suites), live Protocol 30 Testnet deployment + 7 verified lifecycle transactions (re-verified on `2026-12-15` via live `demo:live` x402 settlement at ledger `6264554`, Receipt #2), `@stellar/stellar-sdk 17.4.0` client with typed error decoding, runnable HTTP 402 merchant verification server, cross-platform stdio JSON-RPC 2.0 MCP server (6 tools), and automated integration test suite (`npm test` 5/5 passing).
 - **Not Included / Future Work**: Web UI dashboard and multi-sig/passkey owner signing (can be layered directly on top of the `owner` address using Stellar Smart Account Kit). The demo merchant oracle payload (`XLM/USD`) is static sample JSON served after real on-chain Soroban tx verification.
 
 ## License

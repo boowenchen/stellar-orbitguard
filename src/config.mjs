@@ -42,6 +42,8 @@ export const DEFAULT_CONFIG = {
       "9ec19d734320cc324a61da6d07413a2b80a9f8d600f606716e700a0ee0e32cd5",
     releaseEscrow:
       "77dde7609c7cc6d31e806da15584ca19c96ebedb0582e30cc57485af2c819704",
+    payX402Receipt2:
+      "e7b103e8b92c5bfa9071eee88a2c63dcbc3ee36c86bc177963324c1d901d7f99",
   },
 };
 

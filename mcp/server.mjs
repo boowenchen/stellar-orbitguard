@@ -7,6 +7,7 @@
  * OrbitGuard smart-vault contract.
  */
 import readline from "node:readline";
+import { pathToFileURL } from "node:url";
 import { OrbitGuardClient, makeRequestIdHex } from "../src/orbitguard-client.mjs";
 import { DEFAULT_CONFIG } from "../src/config.mjs";
 
@@ -273,7 +274,7 @@ export async function handleRpcMessage(msg) {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1].replace(/\\/g, "/")}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const rl = readline.createInterface({ input: process.stdin });
   rl.on("line", async (line) => {
     const trimmed = line.trim();

@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { DEFAULT_CONFIG, decodeGuardError, formatXlm } from "../src/config.mjs";
 import { OrbitGuardClient, makeRequestIdHex } from "../src/orbitguard-client.mjs";
 import { createMerchantServer } from "../demo/x402-merchant-server.mjs";
@@ -42,6 +44,50 @@ test("MCP JSON-RPC initialize and tools/list expose 6 OrbitGuard tools", async (
   assert.equal(names.length, 6);
   assert.ok(names.includes("orbitguard_status"));
   assert.ok(names.includes("orbitguard_fetch_x402"));
+});
+
+test("MCP stdio server entrypoint responds to JSON-RPC initialize across platforms", async () => {
+  const serverPath = fileURLToPath(new URL("../mcp/server.mjs", import.meta.url));
+  const child = spawn(process.execPath, [serverPath], {
+    stdio: ["pipe", "pipe", "pipe"],
+  });
+
+  const line = await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      child.kill();
+      reject(new Error("MCP stdio server timed out on initialize"));
+    }, 5000);
+
+    let buf = "";
+    child.stdout.on("data", (chunk) => {
+      buf += chunk.toString("utf8");
+      const nl = buf.indexOf("\n");
+      if (nl !== -1) {
+        clearTimeout(timer);
+        resolve(buf.slice(0, nl));
+      }
+    });
+    child.on("error", (err) => {
+      clearTimeout(timer);
+      reject(err);
+    });
+    child.on("exit", (code) => {
+      if (!buf.includes("\n")) {
+        clearTimeout(timer);
+        reject(new Error(`MCP stdio server exited early with code ${code}`));
+      }
+    });
+
+    child.stdin.write(
+      JSON.stringify({ jsonrpc: "2.0", id: 99, method: "initialize", params: {} }) + "\n"
+    );
+  });
+
+  child.kill();
+  const parsed = JSON.parse(line);
+  assert.equal(parsed.id, 99);
+  assert.equal(parsed.result.serverInfo.name, "stellar-orbitguard-mcp");
+  assert.equal(parsed.result.serverInfo.contractId, DEFAULT_CONFIG.contractId);
 });
 
 test("Live Testnet: MCP orbitguard_status + guard simulation + HTTP 402 end-to-end verification", async () => {

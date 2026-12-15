@@ -1,5 +1,6 @@
 import http from "node:http";
 import crypto from "node:crypto";
+import { pathToFileURL } from "node:url";
 import { DEFAULT_CONFIG, formatXlm } from "../src/config.mjs";
 import { OrbitGuardClient } from "../src/orbitguard-client.mjs";
 
@@ -135,7 +136,7 @@ export function createMerchantServer(opts = {}) {
   return server;
 }
 
-if (import.meta.url === `file://${process.argv[1].replace(/\\/g, "/")}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const port = Number(process.env.PORT || 4020);
   const srv = createMerchantServer();
   srv.listen(port, "127.0.0.1", () => {
