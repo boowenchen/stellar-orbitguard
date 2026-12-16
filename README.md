@@ -1,6 +1,13 @@
 # Stellar OrbitGuard
 
-**On-chain spending policy vault, merchant allowlist, escrow, HTTP 402 (`x402`) payment guard, and MCP server for autonomous AI agents on Stellar Soroban (Protocol 30 "Bell").**
+[![CI](https://github.com/boowenchen/stellar-orbitguard/actions/workflows/ci.yml/badge.svg)](https://github.com/boowenchen/stellar-orbitguard/actions/workflows/ci.yml)
+[![Live Control Plane](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-f5b942?logo=stellar)](https://boowenchen.github.io/stellar-orbitguard/)
+[![Protocol 30](https://img.shields.io/badge/Stellar%20Soroban-Protocol%2030%20%22Bell%22-2dd4bf)](https://stellar.expert/explorer/testnet/contract/CCKAQQPY7HJR52IZOS2ZRRWGBSXCLT4HBIBWF5QHNNW2ZSBBK3JEHFW4)
+
+**On-chain spending policy vault, merchant allowlist, escrow, HTTP 402 (`x402`) payment guard, MCP server, and live zero-backend control plane for autonomous AI agents on Stellar Soroban (Protocol 30 "Bell").**
+
+> **Live Interactive Control Plane (Zero Backend · Zero Private Keys):** **[https://boowenchen.github.io/stellar-orbitguard/](https://boowenchen.github.io/stellar-orbitguard/)**
+> Reads live Stellar Testnet state directly from `https://soroban-testnet.stellar.org` and runs live Soroban VM `simulateTransaction` checks in the browser (Valid `x402` → HTTP 200, Over-Limit Spend → `#7`/`#8`, Unlisted Merchant Drain → `#6`, Replay Attack → `#10`).
 
 Built for **Stellar Hacks: Full Orbit** — addressing the core safety gap in agentic payments: giving AI agents real autonomous spending power over x402 / MPP APIs while cryptographically enforcing human-defined caps on-chain so a hallucinating or prompt-injected agent cannot drain funds.
 
@@ -141,8 +148,8 @@ Example MCP client configuration (`claude_desktop_config.json` / Cursor / Antigr
 
 ## Scope & Honest Status
 
-- **Finished & Verified Live on Testnet**: Complete Soroban Rust contract (`soroban-sdk 30.0.0`, 20 exported functions, 5 Rust unit test suites), live Protocol 30 Testnet deployment + 7 verified lifecycle transactions (re-verified on `2026-12-15` via live `demo:live` x402 settlement at ledger `6264554`, Receipt #2), `@stellar/stellar-sdk 17.4.0` client with typed error decoding, runnable HTTP 402 merchant verification server, cross-platform stdio JSON-RPC 2.0 MCP server (6 tools), and automated integration test suite (`npm test` 5/5 passing).
-- **Not Included / Future Work**: Web UI dashboard and multi-sig/passkey owner signing (can be layered directly on top of the `owner` address using Stellar Smart Account Kit). The demo merchant oracle payload (`XLM/USD`) is static sample JSON served after real on-chain Soroban tx verification.
+- **Finished & Verified Live on Testnet**: Complete Soroban Rust contract (`soroban-sdk 30.0.0`, 20 exported functions, 5 Rust unit test suites), live Protocol 30 Testnet deployment + 9 verified lifecycle transactions (re-verified via live `demo:live` x402 settlement at ledger `6264554`, Receipt #2), `@stellar/stellar-sdk 17.4.0` client with typed error decoding, runnable HTTP 402 merchant verification server, cross-platform stdio JSON-RPC 2.0 MCP server (6 tools), zero-backend live GitHub Pages Control Plane (`docs/index.html` → [https://boowenchen.github.io/stellar-orbitguard/](https://boowenchen.github.io/stellar-orbitguard/)), GitHub Actions CI (`.github/workflows/ci.yml`), and automated integration test suite (`npm test` 5/5 + `cargo test` 5/5 passing).
+- **Not Included / Future Work**: Multi-sig/passkey owner signing (can be layered directly on top of the `owner` address using Stellar Smart Account Kit). The demo merchant oracle payload (`XLM/USD`) is static sample JSON served after real on-chain Soroban tx verification.
 
 ## License
 
