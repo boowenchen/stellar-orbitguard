@@ -13,6 +13,25 @@ Built for **Stellar Hacks: Full Orbit** — addressing the core safety gap in ag
 
 ---
 
+## Live Control Plane & Demo Walkthrough
+
+- **Interactive Zero-Backend Control Plane**: [https://boowenchen.github.io/stellar-orbitguard/](https://boowenchen.github.io/stellar-orbitguard/)
+- **90-Second Video Walkthrough (1080p MP4)**: Attached to [Release `v1.0.0`](https://github.com/boowenchen/stellar-orbitguard/releases/tag/v1.0.0)
+
+### Live On-Chain Policy Telemetry & `x402` Settlement Receipts
+
+![Stellar OrbitGuard Live Soroban Testnet Control Plane](docs/screenshots/dashboard-live.png)
+
+*Live read from Stellar Testnet RPC (`CCKAQQPY7HJR52IZOS2ZRRWGBSXCLT4HBIBWF5QHNNW2ZSBBK3JEHFW4`): 226.5 XLM SAC vault balance, 50 XLM/tx and 150 XLM/day caps, allowlisted merchant policy (`40 XLM/tx`), immutable `PaymentReceipt #1` & `PaymentReceipt #2` (`x402` live settlement), and `Escrow #1` (`RELEASED`).*
+
+### Live Soroban VM Attack Interception (`simulateTransaction` + MCP Trace)
+
+![Stellar OrbitGuard Adversarial AI Attack Interception](docs/screenshots/attack-interception.png)
+
+*Live Soroban VM rejection of a prompt-injected 160 XLM spend attempt: on-chain `Error(Contract, #7) · ExceedsPerTxLimit` alongside the corresponding MCP `orbitguard_simulate_payment` JSON-RPC trace (`status: 403`, `blockedByOrbitGuard: true`, `fundsMoved: "0 XLM"`).*
+
+---
+
 ## What It Does & Who It Is For
 
 - **For AI Agent Operators & Treasury Owners**: Deposit Stellar Asset Contract (SAC) tokens (native XLM, USDC, EURC, etc.) into a Soroban policy vault, set a hard `per_tx_limit`, rolling UTC-day `daily_limit`, and per-merchant allowlist caps, rotate agent keys without moving funds, and trigger an instant on-chain kill-switch (`set_paused`).
