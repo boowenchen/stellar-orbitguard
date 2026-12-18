@@ -16,7 +16,7 @@ Built for **Stellar Hacks: Full Orbit** — addressing the core safety gap in ag
 ## Live Control Plane & Demo Walkthrough
 
 - **Interactive Zero-Backend Control Plane**: [https://boowenchen.github.io/stellar-orbitguard/](https://boowenchen.github.io/stellar-orbitguard/)
-- **90-Second Video Walkthrough (1080p MP4)**: Attached to [Release `v1.0.0`](https://github.com/boowenchen/stellar-orbitguard/releases/tag/v1.0.0)
+- **90-Second Video Walkthrough (1080p)**: [Watch on YouTube](https://youtu.be/zP3goq6MBO8) · [Download MP4 (`v1.0.0`)](https://github.com/boowenchen/stellar-orbitguard/releases/tag/v1.0.0)
 
 ### Live On-Chain Policy Telemetry & `x402` Settlement Receipts
 
