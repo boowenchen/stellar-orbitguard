@@ -3,10 +3,11 @@
 **The AI Agent Smart Account You Can Hand the Private Key To.**
 
 [![Live Break-the-Vault Arena](https://img.shields.io/badge/Live_Arena-Break--the--Vault-2563EB?style=flat-square)](https://boowenchen.github.io/stellar-orbitguard/)
+[![103s Demo Video](https://img.shields.io/badge/Demo_Video-103s_Walkthrough-DC2626?style=flat-square)](https://youtu.be/NUXVjUDRel0)
 [![Stellar Protocol 30](https://img.shields.io/badge/Stellar_Soroban-Protocol_30-0F172A?style=flat-square)](https://stellar.org)
 [![Mainnet $5 USDC Challenge](https://img.shields.io/badge/Mainnet_Challenge-$5_Circle_USDC_Live-16A34A?style=flat-square)](https://stellar.expert/explorer/public/contract/CBGZ2VEWKEQYB5Y2PCMFXGSOQ6FKFVNMN3LF7ZGERZ6HMBVSDBQ2IDEM)
 
-> **Judge 30-Second Proof:** Open the zero-wallet **[Break-the-Vault Judge Arena](https://boowenchen.github.io/stellar-orbitguard/)** or run `npm run judge` (Testnet) / `npm run judge:mainnet` (Mainnet). Every button signs a real Ed25519 Soroban authorization entry using a publicly derived agent signer and submits it to live Soroban RPC in `authMode: "enforce"`.
+> **Judge 30-Second Proof:** Watch the **[103-Second Walkthrough (YouTube)](https://youtu.be/NUXVjUDRel0)**, open the zero-wallet **[Break-the-Vault Judge Arena](https://boowenchen.github.io/stellar-orbitguard/)**, or run `npm run judge` (Testnet) / `npm run judge:mainnet` (Mainnet). Every button signs a real Ed25519 Soroban authorization entry using a publicly derived agent signer and submits it to live Soroban RPC in `authMode: "enforce"`.
 
 ---
 

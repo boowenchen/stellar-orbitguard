@@ -33,9 +33,11 @@ jobs:
       - name: Run 30 real-signature Soroban + ML-DSA-65 + proptest tests
         run: cargo test --workspace -- --nocapture
 
-      - name: Build optimized Protocol 30 WASMs (SEP-55)
+      - name: Install stellar-cli v30.0.1 & build optimized Protocol 30 WASMs (SEP-55)
         run: |
-          cargo build --workspace --target wasm32v1-none --release --locked
+          curl -fsSL https://github.com/stellar/stellar-cli/releases/download/v30.0.1/stellar-cli-30.0.1-x86_64-unknown-linux-gnu.tar.gz | tar -xz -C /usr/local/bin stellar
+          stellar --version
+          stellar contract build --optimize
           mkdir -p dist-wasm
           cp target/wasm32v1-none/release/orbitguard_account.wasm dist-wasm/
           cp target/wasm32v1-none/release/orbitguard_pq_owner.wasm dist-wasm/
