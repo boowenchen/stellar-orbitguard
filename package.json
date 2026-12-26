@@ -1,20 +1,23 @@
 {
   "name": "stellar-orbitguard",
-  "version": "1.0.0",
-  "description": "On-chain spending policy vault, merchant allowlist, escrow, HTTP 402 (x402) payment guard, and MCP server for autonomous AI agents on Stellar Soroban (Protocol 30).",
+  "version": "3.0.0",
+  "description": "The AI Agent Smart Account You Can Hand the Private Key To — Protocol 30 Soroban Smart Account with zero-event x402 __check_auth, 25-bucket strict sliding window, CAP-84 muxed allowlist, and sole FIPS-204 ML-DSA-65 cold owner.",
   "type": "module",
   "license": "MIT",
   "engines": {
     "node": ">=22.12.0"
   },
   "scripts": {
-    "demo": "node demo/run-demo.mjs",
-    "demo:live": "node demo/run-demo.mjs --live-tx",
+    "judge": "node demo/run-judge.mjs",
+    "judge:mainnet": "node demo/run-judge.mjs --network mainnet",
     "mcp": "node mcp/server.mjs",
-    "merchant": "node demo/x402-merchant-server.mjs",
-    "test": "node --test test/orbitguard.test.mjs"
+    "test:unit": "node --test test/v3-unit.test.mjs",
+    "test": "node --test test/v3-unit.test.mjs"
   },
   "dependencies": {
-    "@stellar/stellar-sdk": "^17.4.0"
+    "@noble/post-quantum": "^0.8.1",
+    "@stellar/stellar-sdk": "^17.5.0",
+    "@x402/fetch": "^2.35.0",
+    "@x402/stellar": "^2.35.0"
   }
 }
