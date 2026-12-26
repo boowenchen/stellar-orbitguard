@@ -1,0 +1,20 @@
+[package]
+name = "orbitguard-account"
+version = "3.0.0"
+edition = "2021"
+license = "MIT"
+description = "Protocol 30 Soroban Smart Account enforcing on-chain AI agent spending limits, CAP-84 muxed merchant allowlists, and strict 25-bucket sliding windows with zero-event x402 facilitator compatibility."
+
+[lib]
+crate-type = ["cdylib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+ed25519-dalek = { version = "2", features = ["rand_core"] }
+proptest = "1"
+orbitguard-pq-owner = { path = "../orbitguard-pq-owner" }
+ml-dsa = "0.1.3"

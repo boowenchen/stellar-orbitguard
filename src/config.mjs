@@ -1,86 +1,152 @@
-export const STROOPS_PER_XLM = 10_000_000n;
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-export const DEFAULT_CONFIG = {
-  network: process.env.STELLAR_NETWORK || "testnet",
-  rpcUrl:
-    process.env.STELLAR_RPC_URL || "https://soroban-testnet.stellar.org",
-  networkPassphrase:
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+export const REPO_ROOT = path.resolve(__dirname, "..");
+export const DEFAULT_DEPLOYMENTS_PATH = path.join(REPO_ROOT, "docs", "deployments.json");
+
+export const USDC_DECIMALS = 7;
+export const USDC_SCALE = 10_000_000n;
+
+export const PQ_DOMAIN_CONTEXT_STR = "orbitguard.pq.v3";
+export const PQ_DOMAIN_CONTEXT = new TextEncoder().encode(PQ_DOMAIN_CONTEXT_STR);
+
+export const PUBLIC_CHALLENGE_SEEDS = Object.freeze({
+  testnet: "ORBITGUARD-V3-PUBLIC-CHALLENGE-TESTNET",
+  mainnet: "ORBITGUARD-V3-PUBLIC-CHALLENGE-MAINNET",
+});
+
+export const DUMMY_SIMULATION_SOURCE =
+  "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
+
+// Exact AccountError enum from contracts/orbitguard-account/src/lib.rs (lines 28-47)
+export const ACCOUNT_ERROR_CODES = Object.freeze({
+  1: { name: "AlreadyInitialized", summary: "Contract already initialized." },
+  2: { name: "InvalidLimits", summary: "Invalid spending limit hierarchy." },
+  3: { name: "InvalidAmount", summary: "Transfer amount must be strictly positive (amount > 0)." },
+  4: { name: "VaultPaused", summary: "Smart account is paused by owner (fail-closed)." },
+  5: { name: "InvalidSignatureCount", summary: "__check_auth requires exactly 1 Ed25519 signature." },
+  6: { name: "UnknownSigner", summary: "Signer public key does not match configured agent_pk." },
+  7: { name: "InvalidContextCount", summary: "__check_auth allows strictly 1 auth context per entry." },
+  8: { name: "DisallowedContext", summary: "Only Context::Contract invocations are permitted." },
+  9: { name: "DisallowedToken", summary: "Target token contract does not match configured SAC token." },
+  10: { name: "DisallowedFunction", summary: "__check_auth allows strictly SAC transfer(); approve/burn blocked." },
+  11: { name: "InvalidTransferArgs", summary: "Invalid transfer argument count, sender, or types." },
+  12: { name: "MerchantNotApproved", summary: "Canonical recipient address is not on the approved merchant allowlist." },
+  13: { name: "ExceedsMaxPerPayment", summary: "Transfer amount exceeds configured global max_per_payment." },
+  14: { name: "ExceedsMerchantCap", summary: "Transfer amount exceeds this merchant's max_per_payment cap." },
+  15: { name: "ExceedsHourlyLimit", summary: "Transfer exceeds strict 1-hour sliding window cap." },
+  16: { name: "ExceedsDailyLimit", summary: "Transfer exceeds strict 24-hour sliding window cap." },
+  17: { name: "InvalidOwner", summary: "Owner address cannot be the Smart Account itself." },
+  18: { name: "Overflow", summary: "Arithmetic overflow inside sliding window accounting." },
+});
+
+// Exact PqOwnerError enum from contracts/orbitguard-pq-owner/src/lib.rs (lines 24-26)
+export const PQ_OWNER_ERROR_CODES = Object.freeze({
+  1: { name: "NotInitialized", summary: "OrbitGuardPqOwner public key not initialized." },
+});
+
+export function normalizeNetworkName(network) {
+  const raw = String(network || process.env.STELLAR_NETWORK || "testnet")
+    .trim()
+    .toLowerCase();
+  if (raw === "mainnet" || raw === "pubnet" || raw === "public" || raw === "stellar:pubnet") {
+    return "mainnet";
+  }
+  return "testnet";
+}
+
+export function getCaip2Network(network) {
+  return normalizeNetworkName(network) === "mainnet" ? "stellar:pubnet" : "stellar:testnet";
+}
+
+export function loadDeployments(deploymentsPath = DEFAULT_DEPLOYMENTS_PATH) {
+  const raw = fs.readFileSync(deploymentsPath, "utf8");
+  return JSON.parse(raw);
+}
+
+export function getNetworkConfig(network = process.env.STELLAR_NETWORK || "testnet", overrides = {}) {
+  const netKey = normalizeNetworkName(network);
+  const deployments = loadDeployments(overrides.deploymentsPath || DEFAULT_DEPLOYMENTS_PATH);
+  const base = deployments[netKey] || deployments.testnet || {};
+
+  const rpcUrl =
+    overrides.rpcUrl ||
+    process.env.STELLAR_RPC_URL ||
+    base.rpcUrl ||
+    (netKey === "mainnet"
+      ? "https://mainnet.sorobanrpc.com"
+      : "https://soroban-testnet.stellar.org");
+
+  const horizonUrl =
+    overrides.horizonUrl ||
+    process.env.STELLAR_HORIZON_URL ||
+    base.horizonUrl ||
+    (netKey === "mainnet"
+      ? "https://horizon.stellar.org"
+      : "https://horizon-testnet.stellar.org");
+
+  const networkPassphrase =
+    overrides.networkPassphrase ||
     process.env.STELLAR_NETWORK_PASSPHRASE ||
-    "Test SDF Network ; September 2015",
-  // Populated with the verified Stellar Testnet (Protocol 30 "Bell") deployment
-  contractId:
-    process.env.ORBITGUARD_CONTRACT_ID ||
-    "CCKAQQPY7HJR52IZOS2ZRRWGBSXCLT4HBIBWF5QHNNW2ZSBBK3JEHFW4",
-  tokenId:
-    process.env.ORBITGUARD_TOKEN_ID ||
-    "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC", // Native XLM SAC on Testnet
-  demoOwner:
-    process.env.ORBITGUARD_DEMO_OWNER ||
-    "GCEVYYVLL5I6WYSW2INOQCWZM64C6DMSKUQCJVAFUQBEWUSHATJPQVJ6",
-  demoAgent:
-    process.env.ORBITGUARD_DEMO_AGENT ||
-    "GDLJEFL5AFRG2ZB5DJDE5M6AC7QLPFHVC5PMYAX34SLDRPICVMLXZGL3",
-  demoMerchant:
-    process.env.ORBITGUARD_DEMO_MERCHANT ||
-    "GBQUM6AI2WOP6YAOREVYUQ5KQ7ZP5VXXNRPW2ECXA4HYSV6SLGP4NU4A",
-  demoRogueMerchant:
-    process.env.ORBITGUARD_DEMO_ROGUE ||
-    "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF",
-  verifiedTxHashes: {
-    uploadWasm:
-      "2f38447eb1bc32deddba7cdeb1f495b9b63671d74a8d9a8e3eed6c726794905b",
-    deploy:
-      "32af8764ab4481e22cbdc4c0de088ffe726258d62ee42e4e9b1b6f0ac91f71b0",
-    init: "df100a8492b2fc8fe9f53306d6a5cb419612929a6ea10087c754d6edb1df9242",
-    deposit:
-      "797a1bc6adcd371239653317bf4c88521c216de8e9de9c8b698deff9be4b81f5",
-    approveMerchant:
-      "628546a3a6440f2c3991d7d78b6cc8ec33ffb8a354725a0d819c3b87b18fcaef",
-    payX402:
-      "09b1caddb30ab425e5b39ebabd6d44bae69307f870d9102bfa083a2f0a6c7d32",
-    createEscrow:
-      "9ec19d734320cc324a61da6d07413a2b80a9f8d600f606716e700a0ee0e32cd5",
-    releaseEscrow:
-      "77dde7609c7cc6d31e806da15584ca19c96ebedb0582e30cc57485af2c819704",
-    payX402Receipt2:
-      "e7b103e8b92c5bfa9071eee88a2c63dcbc3ee36c86bc177963324c1d901d7f99",
-  },
-};
+    base.networkPassphrase ||
+    (netKey === "mainnet"
+      ? "Public Global Stellar Network ; September 2015"
+      : "Test SDF Network ; September 2015");
 
-export const GUARD_ERROR_CODES = {
-  1: "AlreadyInitialized",
-  2: "NotInitialized",
-  3: "InvalidAmount",
-  4: "InvalidLimits",
-  5: "VaultPaused",
-  6: "MerchantNotApproved",
-  7: "ExceedsPerTxLimit",
-  8: "ExceedsMerchantCap",
-  9: "ExceedsDailyLimit",
-  10: "DuplicateRequestId",
-  11: "InsufficientVaultBalance",
-  12: "EscrowNotFound",
-  13: "EscrowNotOpen",
-  14: "EscrowNotExpired",
-  15: "InvalidExpiry",
-};
+  const explorerBase =
+    overrides.explorerBase ||
+    base.explorerBase ||
+    (netKey === "mainnet"
+      ? "https://stellar.expert/explorer/public"
+      : "https://stellar.expert/explorer/testnet");
 
-export function decodeGuardError(errMsg = "") {
-  const m = String(errMsg).match(/Error\(Contract,\s*#(\d+)\)/);
-  if (!m) return null;
-  const code = Number(m[1]);
   return {
-    code,
-    name: GUARD_ERROR_CODES[code] || `UnknownContractError(${code})`,
+    ...base,
+    network: netKey,
+    caip2: getCaip2Network(netKey),
+    rpcUrl,
+    horizonUrl,
+    networkPassphrase,
+    explorerBase,
+    publicChallengeSeed:
+      overrides.publicChallengeSeed ||
+      base.publicChallengeSeed ||
+      PUBLIC_CHALLENGE_SEEDS[netKey],
+    accountId: overrides.accountId ?? process.env.ORBITGUARD_ACCOUNT_ID ?? base.accountId ?? "",
+    pqOwnerId: overrides.pqOwnerId ?? process.env.ORBITGUARD_PQ_OWNER_ID ?? base.pqOwnerId ?? "",
+    tokenId: overrides.tokenId ?? process.env.ORBITGUARD_TOKEN_ID ?? base.tokenId ?? "",
+    tokenSymbol: overrides.tokenSymbol || base.tokenSymbol || "USDC",
+    tokenDecimals: overrides.tokenDecimals ?? base.tokenDecimals ?? USDC_DECIMALS,
   };
 }
 
-export function formatXlm(stroops) {
-  const v = BigInt(stroops);
-  const whole = v / STROOPS_PER_XLM;
-  const frac = (v < 0n ? -v : v) % STROOPS_PER_XLM;
-  const fracStr = frac.toString().padStart(7, "0").replace(/0+$/, "");
-  return fracStr ? `${whole}.${fracStr} XLM` : `${whole} XLM`;
+export function decodeAccountError(errMsg = "") {
+  const match = String(errMsg).match(/Error\(Contract,\s*#(\d+)\)/);
+  if (!match) return null;
+  const code = Number(match[1]);
+  const info = ACCOUNT_ERROR_CODES[code];
+  return {
+    code,
+    name: info ? info.name : `UnknownContractError(${code})`,
+    summary: info ? info.summary : `Contract error code #${code}.`,
+  };
+}
+
+export function formatTokenAmount(rawAmount, decimals = USDC_DECIMALS, symbol = "USDC") {
+  if (rawAmount === null || rawAmount === undefined || rawAmount === "") return "—";
+  const value = BigInt(rawAmount);
+  const negative = value < 0n;
+  const abs = negative ? -value : value;
+  const scale = 10n ** BigInt(decimals);
+  const whole = abs / scale;
+  const frac = abs % scale;
+  const fracPadded = frac.toString().padStart(decimals, "0");
+  const fracTrimmed = fracPadded.replace(/0+$/, "");
+  const decimalStr = fracTrimmed.length >= 2 ? fracTrimmed : fracPadded.slice(0, Math.min(2, decimals));
+  const numberStr = `${negative ? "-" : ""}${whole.toString()}.${decimalStr}`;
+  return symbol ? `${numberStr} ${symbol}` : numberStr;
 }
 
 export function normalizeScVal(value) {

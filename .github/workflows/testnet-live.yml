@@ -1,0 +1,26 @@
+name: Testnet Live Enforcing Probe
+
+on:
+  schedule:
+    - cron: "0 */12 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live-judge-probe:
+    name: Live Testnet Enforcing Attack Matrix (npm run judge)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - run: npm ci
+
+      - name: Run zero-secret enforcing judge suite against live Testnet
+        run: npm run judge

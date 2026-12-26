@@ -1,17 +1,60 @@
-name: CI
+name: V3 CI & SEP-55 Provenance
 
 on:
   push:
-    branches: [main]
+    branches: [main, v3/smart-account]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
+  id-token: write
+  attestations: write
 
 jobs:
-  node-test:
-    name: Node.js, MCP & Live Testnet RPC Tests
+  rust-and-wasm:
+    name: Rust Tests, Clippy & Protocol 30 WASM Provenance
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain (wasm32v1-none)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32v1-none
+          components: clippy, rustfmt
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Run Clippy (-D warnings)
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Run 30 real-signature Soroban + ML-DSA-65 + proptest tests
+        run: cargo test --workspace -- --nocapture
+
+      - name: Build optimized Protocol 30 WASMs (SEP-55)
+        run: |
+          cargo build --workspace --target wasm32v1-none --release --locked
+          mkdir -p dist-wasm
+          cp target/wasm32v1-none/release/orbitguard_account.wasm dist-wasm/
+          cp target/wasm32v1-none/release/orbitguard_pq_owner.wasm dist-wasm/
+          sha256sum dist-wasm/*.wasm | tee dist-wasm/SHA256SUMS.txt
+
+      - name: Upload WASM release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: orbitguard-v3-wasms
+          path: dist-wasm/
+
+      - name: Attest SEP-55 build provenance
+        if: github.event_name != 'pull_request'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: dist-wasm/*.wasm
+
+  node-sdk-mcp-security:
+    name: Node SDK, Unbound MCP & Zero-Secret Hygiene
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,25 +62,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: "npm"
+          cache: npm
 
-      - name: Install dependencies
-        run: npm ci
+      - run: npm ci
 
-      - name: Run unit, MCP stdio & Stellar Testnet integration tests
-        run: npm test
+      - name: Run V3 unit tests (includes zero-secret S... repo scan)
+        run: npm run test:unit
 
-  rust-contract-test:
-    name: Soroban Rust Contract Tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: dtolnay/rust-toolchain@stable
-
-      - uses: Swatinem/rust-cache@v2
-        with:
-          cache-on-failure: true
-
-      - name: Run Soroban Rust unit test suites
-        run: cargo test --workspace
+      - name: Syntax check Arena UI & CLI
+        run: |
+          node --check docs/arena.js
+          node --check src/config.mjs
+          node --check src/orbitguard-v3-client.mjs
+          node --check mcp/server.mjs
+          node --check demo/run-judge.mjs

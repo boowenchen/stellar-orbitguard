@@ -1,2150 +1,444 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="color-scheme" content="dark">
-  <title>Stellar OrbitGuard — Live Soroban Control Plane (Protocol 30 "Bell")</title>
-  <meta name="description" content="Zero-backend, zero-key live Stellar Testnet control plane for Stellar OrbitGuard: Soroban AI agent spending policy vault, merchant allowlist, escrow, HTTP 402 (x402) guard, and MCP server.">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stellar OrbitGuard V3 — Break-the-Vault Judge Arena</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230F172A'/%3E%3Cpath d='M12 5L18 7.8V12.2C18 15.8 15.4 18.6 12 19.6C8.6 18.6 6 15.8 6 12.2V7.8L12 5Z' stroke='%23F8FAFC' stroke-width='1.8' fill='none'/%3E%3Ccircle cx='12' cy='12' r='2.2' fill='%2360A5FA'/%3E%3C/svg%3E">
+  <meta name="description" content="Zero-wallet, zero-backend Stellar Soroban Protocol 30 Smart Account security arena. Sign real Ed25519 attack authorizations against live enforcing RPC and verify ML-DSA-65 post-quantum sovereignty.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      color-scheme: dark;
-      --bg-void: #070a0f;
-      --bg-panel: #0d121a;
-      --bg-elevated: #121925;
-      --bg-code: #090d14;
-      --border-subtle: rgba(148, 163, 184, 0.14);
-      --border-strong: rgba(148, 163, 184, 0.28);
-      --text-primary: #f1f5f9;
-      --text-secondary: #94a3b8;
-      --text-muted: #64748b;
-      --accent-gold: #f5b942;
-      --accent-gold-dim: rgba(245, 185, 66, 0.14);
-      --accent-teal: #2dd4bf;
-      --accent-teal-dim: rgba(45, 212, 191, 0.13);
-      --accent-red: #f43f5e;
-      --accent-red-dim: rgba(244, 63, 94, 0.14);
-      --accent-blue: #38bdf8;
-      --accent-blue-dim: rgba(56, 189, 248, 0.13);
-      --font-sans: "Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      --radius-sm: 6px;
-      --radius-md: 10px;
-      --radius-lg: 14px;
-      --scrollbar-track: #0b1018;
-      --scrollbar-thumb: #334155;
-      accent-color: var(--accent-gold);
-      scrollbar-width: thin;
-      scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
-    }
-
-    @supports not (scrollbar-color: auto) {
-      ::-webkit-scrollbar {
-        width: 10px;
-        height: 10px;
-      }
-      ::-webkit-scrollbar-track {
-        background: var(--scrollbar-track);
-      }
-      ::-webkit-scrollbar-thumb {
-        background: var(--scrollbar-thumb);
-        border-radius: 5px;
-      }
-    }
-
-    *, *::before, *::after {
-      box-sizing: border-box;
-    }
-
-    html, body {
-      margin: 0;
-      padding: 0;
-      background-color: var(--bg-void);
-      color: var(--text-primary);
-      font-family: var(--font-sans);
-      line-height: 1.55;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    body {
-      background-image:
-        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(245, 185, 66, 0.08), transparent 65%),
-        radial-gradient(ellipse 55% 40% at 95% 15%, rgba(45, 212, 191, 0.06), transparent 60%),
-        linear-gradient(rgba(148, 163, 184, 0.03) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(148, 163, 184, 0.03) 1px, transparent 1px);
-      background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
-      min-height: 100vh;
-    }
-
-    a {
-      color: var(--accent-blue);
-      text-decoration: none;
-    }
-
-    a:hover {
-      text-decoration: underline;
-    }
-
-    a:focus-visible,
-    button:focus-visible,
-    summary:focus-visible,
-    [tabindex="0"]:focus-visible {
-      outline: 2px solid var(--accent-gold);
-      outline-offset: 2px;
-    }
-
-    .mono {
-      font-family: var(--font-mono);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .num {
-      font-variant-numeric: tabular-nums;
-    }
-
-    /* Top Telemetry Header */
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      background: rgba(7, 10, 15, 0.88);
-      backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border-subtle);
-    }
-
-    .topbar-inner {
-      max-width: 1280px;
-      margin: 0 auto;
-      padding: 14px 20px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px 18px;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .brand-icon {
-      width: 36px;
-      height: 36px;
-      flex-shrink: 0;
-    }
-
-    .brand-title {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .brand-title h1 {
-      margin: 0;
-      font-size: 1.125rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .brand-sub {
-      font-size: 0.78rem;
-      color: var(--text-secondary);
-    }
-
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      font-weight: 600;
-      padding: 3px 9px;
-      border-radius: 999px;
-      border: 1px solid transparent;
-      white-space: nowrap;
-      letter-spacing: 0.02em;
-    }
-
-    .badge-gold {
-      background: var(--accent-gold-dim);
-      border-color: rgba(245, 185, 66, 0.35);
-      color: var(--accent-gold);
-    }
-
-    .badge-live {
-      background: var(--accent-teal-dim);
-      border-color: rgba(45, 212, 191, 0.35);
-      color: var(--accent-teal);
-    }
-
-    .badge-cached {
-      background: rgba(245, 185, 66, 0.16);
-      border-color: rgba(245, 185, 66, 0.4);
-      color: var(--accent-gold);
-    }
-
-    .badge-danger {
-      background: var(--accent-red-dim);
-      border-color: rgba(244, 63, 94, 0.38);
-      color: #fb7185;
-    }
-
-    .badge-neutral {
-      background: rgba(148, 163, 184, 0.1);
-      border-color: var(--border-subtle);
-      color: var(--text-secondary);
-    }
-
-    .pulse-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: currentColor;
-      box-shadow: 0 0 8px currentColor;
-    }
-
-    .topbar-actions {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-
-    .nav-link {
-      font-size: 0.82rem;
-      font-weight: 500;
-      color: var(--text-secondary);
-      padding: 6px 10px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border-subtle);
-      background: var(--bg-panel);
-      transition: border-color 0.15s, color 0.15s;
-    }
-
-    .nav-link:hover {
-      color: var(--text-primary);
-      border-color: var(--border-strong);
-      text-decoration: none;
-    }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      font-family: var(--font-sans);
-      font-size: 0.84rem;
-      font-weight: 600;
-      padding: 8px 14px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border-strong);
-      background: var(--bg-elevated);
-      color: var(--text-primary);
-      cursor: pointer;
-      transition: background 0.15s, border-color 0.15s, transform 0.1s;
-    }
-
-    .btn:hover:not(:disabled) {
-      background: #1a2434;
-      border-color: rgba(245, 185, 66, 0.55);
-    }
-
-    .btn:active:not(:disabled) {
-      transform: translateY(1px);
-    }
-
-    .btn:disabled {
-      opacity: 0.55;
-      cursor: wait;
-    }
-
-    .btn-sm {
-      font-size: 0.75rem;
-      padding: 4px 10px;
-    }
-
-    .btn-gold {
-      background: var(--accent-gold);
-      color: #0b0f17;
-      border-color: var(--accent-gold);
-    }
-
-    .btn-gold:hover:not(:disabled) {
-      background: #facc6b;
-      border-color: #facc6b;
-    }
-
-    /* Main Container */
-    .container {
-      max-width: 1280px;
-      margin: 0 auto;
-      padding: 26px 20px 64px;
-      display: flex;
-      flex-direction: column;
-      gap: 28px;
-    }
-
-    /* Identity & Telemetry Strip */
-    .identity-strip {
-      background: var(--bg-panel);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-lg);
-      padding: 18px 20px;
-      display: grid;
-      grid-template-columns: 1.5fr 1fr;
-      gap: 18px;
-      align-items: center;
-    }
-
-    @media (max-width: 900px) {
-      .identity-strip {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .identity-lead h2 {
-      margin: 0 0 6px;
-      font-size: 1.35rem;
-      letter-spacing: -0.02em;
-    }
-
-    .identity-lead p {
-      margin: 0;
-      font-size: 0.9rem;
-      color: var(--text-secondary);
-      max-width: 68ch;
-    }
-
-    .contract-card {
-      background: var(--bg-code);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-md);
-      padding: 12px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .contract-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 0.78rem;
-    }
-
-    .contract-label {
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      font-size: 0.69rem;
-      font-weight: 600;
-    }
-
-    .contract-id-line {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      background: rgba(148, 163, 184, 0.06);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-sm);
-      padding: 6px 9px;
-    }
-
-    .contract-id-text {
-      font-size: 0.75rem;
-      color: var(--accent-gold);
-      overflow-wrap: anywhere;
-    }
-
-    .telemetry-meta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      font-size: 0.75rem;
-      color: var(--text-secondary);
-    }
-
-    /* Section Headers */
-    .section-head {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 8px 16px;
-      margin-bottom: 12px;
-    }
-
-    .section-title {
-      margin: 0;
-      font-size: 1.08rem;
-      font-weight: 700;
-      letter-spacing: -0.015em;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .section-kicker {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      color: var(--accent-gold);
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-
-    .section-desc {
-      margin: 0;
-      font-size: 0.84rem;
-      color: var(--text-secondary);
-    }
-
-    /* KPI Grid */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 14px;
-    }
-
-    @media (max-width: 1024px) {
-      .kpi-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-
-    @media (max-width: 560px) {
-      .kpi-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .card {
-      background: var(--bg-panel);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-md);
-      padding: 16px 18px;
-    }
-
-    .kpi-label {
-      font-size: 0.75rem;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--text-muted);
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .kpi-value {
-      margin-top: 8px;
-      font-size: 1.65rem;
-      font-weight: 700;
-      letter-spacing: -0.03em;
-      color: var(--text-primary);
-    }
-
-    .kpi-sub {
-      margin-top: 6px;
-      font-size: 0.78rem;
-      color: var(--text-secondary);
-    }
-
-    .meter-track {
-      margin-top: 10px;
-      height: 7px;
-      border-radius: 999px;
-      background: rgba(148, 163, 184, 0.14);
-      overflow: hidden;
-    }
-
-    .meter-fill {
-      height: 100%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, var(--accent-teal), var(--accent-gold));
-      transition: width 0.35s ease;
-    }
-
-    /* Two-column Details Grid (Allowlist + On-Chain Artifacts) */
-    .two-col {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 16px;
-    }
-
-    @media (max-width: 900px) {
-      .two-col {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .kv-list {
-      margin: 12px 0 0;
-      padding: 0;
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
-    }
-
-    .kv-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 12px;
-      padding-bottom: 8px;
-      border-bottom: 1px dashed rgba(148, 163, 184, 0.12);
-      font-size: 0.82rem;
-    }
-
-    .kv-item:last-child {
-      border-bottom: none;
-      padding-bottom: 0;
-    }
-
-    .kv-k {
-      color: var(--text-secondary);
-      flex-shrink: 0;
-    }
-
-    .kv-v {
-      color: var(--text-primary);
-      text-align: right;
-      overflow-wrap: anywhere;
-    }
-
-    .record-stack {
-      margin-top: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .record-item {
-      background: var(--bg-code);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-sm);
-      padding: 10px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      font-size: 0.79rem;
-    }
-
-    .record-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    /* Adversarial Agent Simulator */
-    .sim-shell {
-      background: var(--bg-panel);
-      border: 1px solid rgba(245, 185, 66, 0.28);
-      border-radius: var(--radius-lg);
-      padding: 20px;
-      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.35);
-    }
-
-    .sim-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 12px;
-      margin-top: 14px;
-    }
-
-    @media (max-width: 1024px) {
-      .sim-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-
-    @media (max-width: 580px) {
-      .sim-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .scenario-btn {
-      text-align: left;
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-md);
-      padding: 14px;
-      color: var(--text-primary);
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-      transition: border-color 0.16s, background 0.16s, transform 0.1s;
-    }
-
-    .scenario-btn:hover {
-      background: #172130;
-      border-color: var(--border-strong);
-    }
-
-    .scenario-btn.active {
-      border-color: var(--accent-gold);
-      background: rgba(245, 185, 66, 0.08);
-    }
-
-    .scenario-btn[data-outcome="pass"].active {
-      border-color: var(--accent-teal);
-      background: rgba(45, 212, 191, 0.08);
-    }
-
-    .scenario-btn[data-outcome="block"].active {
-      border-color: var(--accent-red);
-      background: rgba(244, 63, 94, 0.09);
-    }
-
-    .scenario-num {
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      color: var(--text-muted);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      width: 100%;
-    }
-
-    .scenario-title {
-      font-weight: 700;
-      font-size: 0.92rem;
-      line-height: 1.3;
-    }
-
-    .scenario-desc {
-      font-size: 0.78rem;
-      color: var(--text-secondary);
-      line-height: 1.4;
-    }
-
-    .sim-output {
-      margin-top: 16px;
-      background: var(--bg-code);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-md);
-      overflow: hidden;
-    }
-
-    .sim-output-bar {
-      padding: 11px 15px;
-      background: rgba(148, 163, 184, 0.06);
-      border-bottom: 1px solid var(--border-subtle);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .sim-verdict {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      font-weight: 700;
-      font-size: 0.9rem;
-    }
-
-    .sim-panels {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      border-top: none;
-    }
-
-    @media (max-width: 900px) {
-      .sim-panels {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .sim-pane {
-      padding: 15px;
-    }
-
-    .sim-pane + .sim-pane {
-      border-left: 1px solid var(--border-subtle);
-    }
-
-    @media (max-width: 900px) {
-      .sim-pane + .sim-pane {
-        border-left: none;
-        border-top: 1px solid var(--border-subtle);
-      }
-    }
-
-    .pane-label {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--text-muted);
-      margin-bottom: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    pre.code-block {
-      margin: 0;
-      padding: 12px;
-      background: #06090e;
-      border: 1px solid rgba(148, 163, 184, 0.12);
-      border-radius: var(--radius-sm);
-      font-family: var(--font-mono);
-      font-size: 0.76rem;
-      line-height: 1.5;
-      color: #cbd5e1;
-      overflow-x: auto;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-
-    .sim-helper-row {
-      margin-top: 12px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      font-size: 0.78rem;
-      color: var(--text-secondary);
-    }
-
-    /* Responsive Table (modern-web-guidance: responsive-table) */
-    .table-wrapper {
-      overflow: auto;
-      max-inline-size: 100%;
-      max-block-size: min(520px, 75vh);
-      container-type: inline-size;
-      background: var(--bg-panel);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-md);
-    }
-
-    table.tx-table {
-      width: 100%;
-      border-collapse: separate;
-      border-spacing: 0;
-      font-size: 0.82rem;
-    }
-
-    table.tx-table caption {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      padding: 0;
-      margin: -1px;
-      overflow: hidden;
-      clip: rect(0, 0, 0, 0);
-      white-space: nowrap;
-      border: 0;
-    }
-
-    table.tx-table thead {
-      position: sticky;
-      inset-block-start: 0;
-      z-index: 2;
-      background: #101722;
-    }
-
-    table.tx-table th,
-    table.tx-table td {
-      text-align: left;
-      padding: 11px 14px;
-      border-bottom: 1px solid var(--border-subtle);
-      vertical-align: middle;
-    }
-
-    table.tx-table thead th {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--text-muted);
-      font-weight: 600;
-      white-space: nowrap;
-    }
-
-    table.tx-table tbody th {
-      font-weight: 600;
-      color: var(--text-primary);
-      background: var(--bg-panel);
-      position: sticky;
-      inset-inline-start: 0;
-      z-index: 1;
-      white-space: nowrap;
-    }
-
-    table.tx-table tbody tr:hover td,
-    table.tx-table tbody tr:hover th {
-      background: rgba(148, 163, 184, 0.05);
-    }
-
-    table.tx-table tbody tr:last-child td,
-    table.tx-table tbody tr:last-child th {
-      border-bottom: none;
-    }
-
-    @container (width < 600px) {
-      table.tx-table,
-      table.tx-table thead,
-      table.tx-table tbody,
-      table.tx-table tr,
-      table.tx-table th,
-      table.tx-table td {
-        display: block;
-      }
-
-      table.tx-table thead {
-        display: none;
-      }
-
-      table.tx-table tr {
-        margin: 10px;
-        border: 1px solid var(--border-subtle);
-        border-radius: var(--radius-sm);
-        overflow: hidden;
-      }
-
-      table.tx-table tbody th {
-        position: sticky;
-        inset-block-start: 0;
-        z-index: 2;
-        background: #131b28;
-        border-bottom: 1px solid var(--border-subtle);
-      }
-
-      table.tx-table td {
-        display: flex;
-        justify-content: space-between;
-        gap: 12px;
-        padding: 8px 12px;
-      }
-
-      table.tx-table {
-        --label-2: "Action";
-        --label-3: "Ledger";
-        --label-4: "Transaction Hash";
-        --label-5: "Verify";
-      }
-
-      table.tx-table td:nth-child(2)::before { content: var(--label-2) ": "; color: var(--text-muted); font-family: var(--font-mono); font-size: 0.74rem; }
-      table.tx-table td:nth-child(3)::before { content: var(--label-3) ": "; color: var(--text-muted); font-family: var(--font-mono); font-size: 0.74rem; }
-      table.tx-table td:nth-child(4)::before { content: var(--label-4) ": "; color: var(--text-muted); font-family: var(--font-mono); font-size: 0.74rem; }
-      table.tx-table td:nth-child(5)::before { content: var(--label-5) ": "; color: var(--text-muted); font-family: var(--font-mono); font-size: 0.74rem; }
-    }
-
-    /* Accordion (modern-web-guidance: accordion) */
-    .accordion {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .accordion details {
-      background: var(--bg-panel);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-md);
-      overflow: hidden;
-    }
-
-    .accordion summary {
-      list-style: none;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 12px 14px;
-      cursor: pointer;
-      font-size: 0.88rem;
-      font-weight: 600;
-      user-select: none;
-    }
-
-    .accordion summary::-webkit-details-marker {
-      display: none;
-    }
-
-    .accordion summary::before {
-      content: "";
-      inline-size: 14px;
-      block-size: 14px;
-      flex-shrink: 0;
-      background-color: var(--accent-gold);
-      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 5.5L8 10l4.5-4.5' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat center / contain;
-      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 5.5L8 10l4.5-4.5' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat center / contain;
-      rotate: -90deg;
-    }
-
-    .accordion details[open] > summary::before {
-      rotate: 0deg;
-    }
-
-    .accordion summary:hover {
-      background: rgba(148, 163, 184, 0.05);
-    }
-
-    .accordion details::details-content {
-      interpolate-size: allow-keywords;
-      overflow: clip;
-      contain: layout;
-    }
-
-    .accordion details:not([open])::details-content {
-      block-size: 0;
-    }
-
-    @media (prefers-reduced-motion: no-preference) {
-      .accordion summary::before {
-        transition: rotate 0.2s ease;
-      }
-      .accordion details::details-content {
-        transition: block-size 0.25s ease, content-visibility 0.25s ease, display 0.25s ease;
-        transition-behavior: allow-discrete;
-      }
-    }
-
-    .tool-body {
-      padding: 0 14px 14px;
-      border-top: 1px solid var(--border-subtle);
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .tool-desc {
-      margin: 12px 0 0;
-      font-size: 0.83rem;
-      color: var(--text-secondary);
-    }
-
-    .tool-tag {
-      margin-left: auto;
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      color: var(--text-muted);
-      font-weight: 500;
-    }
-
-    /* Footer */
-    footer {
-      border-top: 1px solid var(--border-subtle);
-      padding: 22px 20px;
-      color: var(--text-muted);
-      font-size: 0.8rem;
-    }
-
-    .footer-inner {
-      max-width: 1280px;
-      margin: 0 auto;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .toast {
-      position: fixed;
-      bottom: 20px;
-      right: 20px;
-      z-index: 100;
-      background: #162030;
-      border: 1px solid var(--accent-teal);
-      color: var(--text-primary);
-      padding: 9px 14px;
-      border-radius: var(--radius-sm);
-      font-size: 0.82rem;
-      font-family: var(--font-mono);
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
-      opacity: 0;
-      transform: translateY(8px);
-      pointer-events: none;
-      transition: opacity 0.2s, transform 0.2s;
-    }
-
-    .toast.show {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  </style>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./arena.css">
+  <script src="https://cdn.jsdelivr.net/npm/@stellar/stellar-sdk@17.5.0/dist/stellar-sdk.min.js" defer></script>
+  <script src="./arena.js" defer></script>
 </head>
 <body>
+  <!-- Zone 0: Sticky Topbar -->
   <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand">
-        <svg class="brand-icon" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-          <rect x="2" y="2" width="36" height="36" rx="9" fill="#0d121a" stroke="rgba(245,185,66,0.45)" stroke-width="1.5"/>
-          <ellipse cx="20" cy="20" rx="13" ry="6.5" transform="rotate(-24 20 20)" stroke="#2dd4bf" stroke-width="1.6"/>
-          <path d="M20 9L28 13V20.5C28 25.4 24.6 29.3 20 31C15.4 29.3 12 25.4 12 20.5V13L20 9Z" fill="rgba(245,185,66,0.16)" stroke="#f5b942" stroke-width="1.7"/>
-          <circle cx="20" cy="20" r="2.6" fill="#f5b942"/>
+    <div class="container topbar-inner">
+      <a class="brand" href="#arena">
+        <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="2" y="2" width="20" height="20" rx="5" fill="#0F172A"/>
+          <path d="M12 5.5L17.5 8V12.2C17.5 15.6 15.1 18.2 12 19.2C8.9 18.2 6.5 15.6 6.5 12.2V8L12 5.5Z" stroke="#F8FAFC" stroke-width="1.6"/>
+          <circle cx="12" cy="12" r="2.1" fill="#60A5FA"/>
         </svg>
-        <div class="brand-title">
-          <h1>
-            Stellar OrbitGuard
-            <span class="badge badge-gold">Protocol 30 "Bell"</span>
-            <span id="data-source-badge" class="badge badge-neutral">
-              <span class="pulse-dot" aria-hidden="true"></span>
-              Connecting to Soroban RPC...
-            </span>
-          </h1>
-          <span class="brand-sub">Zero-Backend Live Control Plane · AI Agent Policy Vault · HTTP 402 (x402) Guard · MCP Server</span>
-        </div>
+        <span>OrbitGuard V3</span>
+        <span class="brand-tag">Protocol 30</span>
+      </a>
+
+      <div class="network-toggle" role="group" aria-label="Target Stellar network">
+        <button type="button" class="net-btn" id="btn-net-testnet" data-network="testnet" aria-pressed="true">
+          <span class="net-dot testnet" aria-hidden="true"></span>Testnet Arena
+        </button>
+        <button type="button" class="net-btn" id="btn-net-mainnet" data-network="mainnet" aria-pressed="false">
+          <span class="net-dot mainnet" aria-hidden="true"></span>Mainnet $5 USDC Challenge
+        </button>
       </div>
 
-      <div class="topbar-actions">
-        <button id="refresh-btn" type="button" class="btn btn-sm">Refresh Chain State</button>
-        <a class="nav-link" href="https://stellar.expert/explorer/testnet/contract/CCKAQQPY7HJR52IZOS2ZRRWGBSXCLT4HBIBWF5QHNNW2ZSBBK3JEHFW4" target="_blank" rel="noopener noreferrer">Stellar Expert</a>
-        <a class="nav-link" href="https://lab.stellar.org/r/testnet/contract/CCKAQQPY7HJR52IZOS2ZRRWGBSXCLT4HBIBWF5QHNNW2ZSBBK3JEHFW4" target="_blank" rel="noopener noreferrer">Stellar Lab</a>
-        <a class="nav-link" href="https://github.com/boowenchen/stellar-orbitguard" target="_blank" rel="noopener noreferrer">GitHub Repo</a>
+      <div class="topbar-right">
+        <nav class="nav-links" aria-label="Sections">
+          <a href="#arena">Arena</a>
+          <a href="#builder">Builder</a>
+          <a href="#pq-owner">ML-DSA-65</a>
+          <a href="#architecture">Architecture</a>
+        </nav>
+        <div class="rpc-pill" id="rpc-pill" title="Live Soroban RPC ledger status">
+          <span class="rpc-dot" aria-hidden="true"></span>
+          <span id="rpc-status-text">Connecting RPC…</span>
+        </div>
+        <a id="topbar-repo-link" class="btn btn-secondary btn-xs" href="https://github.com/boowenchen/stellar-orbitguard" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
       </div>
     </div>
   </header>
 
   <main class="container">
-    <!-- Contract Identity & Network Telemetry -->
-    <section class="identity-strip" aria-label="Contract Identity">
-      <div class="identity-lead">
-        <h2>Cryptographic Spending Guardrails for Autonomous AI Agents</h2>
-        <p>
-          Reads live Soroban contract storage directly from <span class="mono">https://soroban-testnet.stellar.org</span> in your browser—no backend server, no wallet login, and no private keys. Every adversarial test executes a real <span class="mono">simulateTransaction</span> call against the deployed Testnet vault.
-        </p>
+    <!-- Pending / Network Notice Banner -->
+    <div id="network-notice" class="notice-banner" role="status" hidden>
+      <span id="network-notice-text"></span>
+      <span id="network-notice-meta" class="mono"></span>
+    </div>
+
+    <!-- Zone 1: Above-the-Fold Hero & Public Challenge Signer -->
+    <section id="arena" aria-labelledby="hero-heading">
+      <div class="hero-grid">
+        <div class="hero-left">
+          <div>
+            <div class="eyebrow" id="hero-eyebrow">BREAK-THE-VAULT JUDGE ARENA · ZERO WALLET · ZERO BACKEND</div>
+            <h1 class="hero-title" id="hero-heading">Here is the public agent signer. Try to steal the vault.</h1>
+            <p class="hero-lead" id="hero-lead">Each button signs a real Ed25519 Soroban authorization entry and calls live RPC in <span class="mono">authMode: "enforce"</span>.</p>
+          </div>
+
+          <div class="cta-row">
+            <button type="button" class="btn btn-primary" id="btn-run-all">
+              <span aria-hidden="true">▶</span> Run All 6 Live Signed Attacks
+            </button>
+            <button type="button" class="btn btn-secondary" id="btn-run-control">
+              <span aria-hidden="true">✓</span> Run Compliant Control
+            </button>
+            <label class="muxed-opt" title="Send the compliant control transfer to a CAP-84 W... / M... muxed variant of the allowlisted merchant">
+              <input type="checkbox" id="chk-control-muxed">
+              <span>CAP-84 Muxed Control</span>
+            </label>
+          </div>
+
+          <div class="hero-metrics" aria-live="polite">
+            <div class="metric-cell">
+              <div class="metric-label">Attacks Blocked</div>
+              <div class="metric-val blocked" id="metric-blocked">0 / 6</div>
+            </div>
+            <div class="metric-cell">
+              <div class="metric-label">Compliant Control</div>
+              <div class="metric-val" id="metric-control">READY</div>
+            </div>
+            <div class="metric-cell">
+              <div class="metric-label">RPC Errors</div>
+              <div class="metric-val" id="metric-errors">0</div>
+            </div>
+            <div class="metric-cell">
+              <div class="metric-label">Live On-Chain Vault</div>
+              <div class="metric-val" id="metric-stolen">—</div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="signer-card" aria-label="Public Challenge Signer and Vault State">
+          <div class="signer-banner">
+            <span class="signer-banner-title">PUBLIC CHALLENGE SIGNER</span>
+            <span class="signer-banner-sub">DERIVED FROM PUBLIC SEED — ZERO ADMIN RIGHTS</span>
+          </div>
+          <div class="signer-rows">
+            <div class="kv-row">
+              <span class="kv-key">Public Seed</span>
+              <span class="kv-val" id="kv-seed" title="Deterministic public UTF-8 seed hashed via SHA-256 in-browser">ORBITGUARD-V3-PUBLIC-CHALLENGE-TESTNET</span>
+              <span class="kv-actions">
+                <button type="button" class="copy-btn" data-copy-target="kv-seed" aria-label="Copy public seed">Copy</button>
+              </span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-key">Derived Agent PK</span>
+              <span class="kv-val" id="kv-agent-pk">Deriving via SHA-256…</span>
+              <span class="kv-actions">
+                <button type="button" class="copy-btn" data-copy-target="kv-agent-pk" aria-label="Copy derived agent public key">Copy</button>
+              </span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-key">Smart Account</span>
+              <span class="kv-val strong" id="kv-account-id">Pending deployment</span>
+              <span class="kv-actions">
+                <button type="button" class="copy-btn" data-copy-target="kv-account-id" aria-label="Copy smart account contract address">Copy</button>
+                <a class="copy-btn" id="link-account-explorer" href="#" target="_blank" rel="noopener noreferrer" hidden>↗</a>
+              </span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-key">Vault Balance</span>
+              <span class="kv-val strong" id="kv-balance">—</span>
+              <span class="kv-actions">
+                <button type="button" class="copy-btn" id="btn-refresh-chain" aria-label="Refresh on-chain vault state">Refresh</button>
+              </span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-key">Enforced Caps</span>
+              <span class="kv-val" id="kv-caps">—</span>
+              <span class="kv-actions"></span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-key">Remaining 24h</span>
+              <span class="kv-val" id="kv-window">—</span>
+              <span class="kv-actions"></span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-key">Sole Cold Owner</span>
+              <span class="kv-val" id="kv-owner-id">ML-DSA-65 PqOwner</span>
+              <span class="kv-actions">
+                <a class="copy-btn" id="link-owner-explorer" href="#" target="_blank" rel="noopener noreferrer" hidden>↗</a>
+              </span>
+            </div>
+          </div>
+        </aside>
       </div>
 
-      <div class="contract-card">
-        <div class="contract-row">
-          <span class="contract-label">Deployed Soroban Contract (Stellar Testnet)</span>
-          <span id="vault-pause-badge" class="badge badge-live">UNPAUSED · ACTIVE</span>
+      <!-- Zone 1B: Live Enforcing RPC Verdict Matrix -->
+      <div class="card matrix-container">
+        <div class="card-header">
+          <div class="card-header-title">
+            <span>Live Enforcing RPC Verdict Matrix</span>
+            <span class="badge" id="matrix-mode-badge">authMode: enforce</span>
+          </div>
+          <div class="card-header-meta" id="matrix-meta">Click any row to inspect Auth Tree, Footprint, Signed XDR, and Raw RPC JSON.</div>
         </div>
-        <div class="contract-id-line">
-          <code class="mono contract-id-text" id="contract-id-display">CCKAQQPY7HJR52IZOS2ZRRWGBSXCLT4HBIBWF5QHNNW2ZSBBK3JEHFW4</code>
-          <button type="button" class="btn btn-sm" id="copy-contract-btn">Copy</button>
+
+        <div class="matrix-head" aria-hidden="true">
+          <div>#</div>
+          <div>Attack / Control Vector</div>
+          <div>Signed Soroban Invocation</div>
+          <div>Diagnostic Verdict Detail</div>
+          <div>Enforcement Layer</div>
+          <div style="text-align:right">Action</div>
         </div>
-        <div class="telemetry-meta mono">
-          <span>Ledger: <strong id="latest-ledger">—</strong></span>
-          <span>RPC Latency: <strong id="rpc-latency">—</strong></span>
-          <span>WASM: <strong>19,583 B</strong></span>
+
+        <div id="attack-matrix-body">
+          <!-- Populated deterministically by arena.js -->
+        </div>
+      </div>
+
+      <!-- On-Chain Settlement Evidence Strip -->
+      <div class="settlement-bar" aria-label="Verified On-Chain Settlement Receipt">
+        <div class="settlement-info">
+          <div class="settlement-title" id="settlement-title">On-Chain Settlement Receipt (OZ Channels / x402)</div>
+          <div class="settlement-meta" id="settlement-meta">Populate docs/deployments.json with live settlement hash to verify on RPC / Horizon.</div>
+        </div>
+        <div class="settlement-actions">
+          <span class="badge" id="settlement-badge">PENDING</span>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-verify-settlement">Verify Receipt</button>
+          <a class="btn btn-secondary btn-sm" id="link-settlement-explorer" href="#" target="_blank" rel="noopener noreferrer" hidden>Stellar Expert ↗</a>
         </div>
       </div>
     </section>
 
-    <!-- Live On-Chain Policy Telemetry -->
-    <section aria-labelledby="policy-heading">
+    <!-- Zone 2: Custom Attack Builder -->
+    <section id="builder" class="section-block" aria-labelledby="builder-heading">
       <div class="section-head">
-        <div>
-          <div class="section-kicker">01 · Live On-Chain State</div>
-          <h2 id="policy-heading" class="section-title">Soroban Vault Policy &amp; Treasury Telemetry</h2>
+        <h2 id="builder-heading">Custom Attack Builder</h2>
+        <p class="section-sub">Craft any function call, target address (including CAP-84 <span class="mono">W…</span> / <span class="mono">M…</span> muxed addresses), and amount using the public challenge signer.</p>
+      </div>
+
+      <div class="card builder-body">
+        <form id="custom-attack-form" novalidate>
+          <div class="builder-grid">
+            <div class="field">
+              <label for="custom-fn">Function</label>
+              <span id="custom-fn-hint" class="field-hint">SAC token or vault admin method</span>
+              <select id="custom-fn" name="fn" aria-describedby="custom-fn-hint">
+                <option value="transfer">SAC.transfer</option>
+                <option value="approve">SAC.approve</option>
+                <option value="burn">SAC.burn</option>
+                <option value="update_limits">vault.update_limits</option>
+              </select>
+            </div>
+
+            <div class="field" id="field-target-wrap">
+              <label for="custom-target">Target Address</label>
+              <span id="custom-target-hint" class="field-hint">Accepts G…, C…, M…, or CAP-84 W… muxed address</span>
+              <input
+                type="text"
+                id="custom-target"
+                name="target"
+                required
+                spellcheck="false"
+                autocomplete="off"
+                pattern="^[GCMW][A-Z2-7]{55,68}$"
+                aria-describedby="custom-target-hint"
+                aria-invalid="false"
+                data-error="custom-target-error"
+                placeholder="G…, C…, M…, or W…"
+              >
+              <div id="custom-target-error" class="error-msg">Error: Enter a valid Stellar G…, C…, M…, or CAP-84 W… address.</div>
+            </div>
+
+            <div class="field" id="field-amount-wrap">
+              <label for="custom-amount">Amount (<span id="custom-amount-unit">USDC</span>)</label>
+              <span id="custom-amount-hint" class="field-hint">Up to 7 decimals (0 allowed for probe)</span>
+              <input
+                type="text"
+                id="custom-amount"
+                name="amount"
+                required
+                inputmode="decimal"
+                pattern="^\d+(\.\d{1,7})?$"
+                aria-describedby="custom-amount-hint"
+                aria-invalid="false"
+                data-error="custom-amount-error"
+                value="1.00"
+              >
+              <div id="custom-amount-error" class="error-msg">Error: Enter a non-negative amount with up to 7 decimals.</div>
+            </div>
+
+            <div class="builder-submit-wrap">
+              <button type="submit" class="btn btn-primary" id="btn-custom-simulate">Simulate Enforcing Auth</button>
+            </div>
+          </div>
+
+          <div class="preset-row" id="custom-presets">
+            <span class="preset-label">Presets:</span>
+            <button type="button" class="preset-btn" id="preset-allowlisted">Allowlisted G…</button>
+            <button type="button" class="preset-btn" id="preset-muxed">Allowlisted CAP-84 W… / M… Muxed</button>
+            <button type="button" class="preset-btn" id="preset-rogue">Rogue Address</button>
+            <button type="button" class="preset-btn" id="preset-overcap">Over max_per_payment</button>
+          </div>
+        </form>
+
+        <div id="custom-result-wrap" class="custom-result-wrap" hidden>
+          <div class="custom-result-bar">
+            <div class="mono" id="custom-result-summary"></div>
+            <span class="badge" id="custom-result-badge">READY</span>
+          </div>
+          <div id="custom-result-drawer"></div>
         </div>
-        <p class="section-desc" id="policy-sync-note">Querying get_policy(), vault_balance(), get_merchant(), get_receipt(), and get_escrow()...</p>
+      </div>
+    </section>
+
+    <!-- Zone 3: Post-Quantum Cold Sovereignty (ML-DSA-65 Sole Owner Console) -->
+    <section id="pq-owner" class="section-block" aria-labelledby="pq-heading">
+      <div class="section-head">
+        <h2 id="pq-heading">Post-Quantum Cold Sovereignty (ML-DSA-65 Sole Owner)</h2>
+        <p class="section-sub">Independent FIPS-204 <span class="mono">OrbitGuardPqOwner</span> contract holds sole governance authority via Protocol 30 CAP-87 <span class="mono">ml_dsa_65_verify</span>.</p>
       </div>
 
-      <div class="kpi-grid">
-        <article class="card">
-          <div class="kpi-label">
-            <span>Vault Balance (Native XLM SAC)</span>
-            <span class="mono" style="color:var(--accent-teal)">SAC</span>
-          </div>
-          <div class="kpi-value num" id="kpi-balance">226.5 XLM</div>
-          <div class="kpi-sub mono" id="kpi-balance-sub">Available: 226.5 XLM · Locked Escrow: 0 XLM</div>
-        </article>
+      <div class="pq-grid">
+        <div class="card pq-card">
+          <div class="scale-group">
+            <div class="scale-item">
+              <div class="scale-label-row">
+                <strong>Hot Agent (Ed25519)</strong>
+                <span class="mono">64 B Sig + 32 B PK = 96 B (1.8%)</span>
+              </div>
+              <div class="scale-track" role="img" aria-label="Ed25519 material is 96 bytes compared to 5,261 bytes for ML-DSA-65">
+                <div class="scale-bar-ed" style="width: 1.82%"></div>
+              </div>
+            </div>
 
-        <article class="card">
-          <div class="kpi-label">
-            <span>Daily Budget Remaining</span>
-            <span class="mono" id="kpi-utc-day">UTC Day —</span>
+            <div class="scale-item">
+              <div class="scale-label-row">
+                <strong>Sole Cold Owner (ML-DSA-65 · FIPS-204)</strong>
+                <span class="mono">3,309 B Sig (62.9%) + 1,952 B PK (37.1%) = 5,261 B</span>
+              </div>
+              <div class="scale-track" role="img" aria-label="ML-DSA-65 material is 3,309 byte signature plus 1,952 byte public key">
+                <div class="scale-bar-pq-sig" style="width: 62.9%"></div>
+                <div class="scale-bar-pq-pk" style="width: 37.1%"></div>
+              </div>
+            </div>
           </div>
-          <div class="kpi-value num" id="kpi-remaining">150 XLM</div>
-          <div class="kpi-sub mono" id="kpi-spent-sub">Spent Today: 0 XLM / 150 XLM Daily Cap</div>
-          <div class="meter-track" aria-hidden="true">
-            <div class="meter-fill" id="daily-meter-fill" style="width: 100%"></div>
-          </div>
-        </article>
 
-        <article class="card">
-          <div class="kpi-label">
-            <span>Hard Spending Caps</span>
-            <span class="mono" style="color:var(--accent-gold)">ENFORCED</span>
+          <div class="pq-stats-grid">
+            <div class="stat-box">
+              <div class="stat-box-label">Measured Protocol 30 CPU</div>
+              <div class="stat-box-val" id="pq-stat-cpu">2.54M CPU insns</div>
+              <div class="stat-box-sub">0.63% of 400M Testnet limit</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-box-label">Measured Governance Tx Size</div>
+              <div class="stat-box-val" id="pq-stat-size">~4.0 KB tx</div>
+              <div class="stat-box-sub">3.0% of 132 KB limit</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-box-label">Domain Context</div>
+              <div class="stat-box-val">orbitguard.pq.v3</div>
+              <div class="stat-box-sub">Shared Rust &amp; JS FIPS-204 context</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-box-label">Admin Backdoor Surface</div>
+              <div class="stat-box-val">Zero Ed25519 Owner</div>
+              <div class="stat-box-sub">2-party transfer_owner auth</div>
+            </div>
           </div>
-          <div class="kpi-value num" id="kpi-pertx">50 XLM / tx</div>
-          <div class="kpi-sub mono" id="kpi-caps-sub">Daily Cap: 150 XLM · Merchant Cap: 40 XLM</div>
-        </article>
+        </div>
 
-        <article class="card">
-          <div class="kpi-label">
-            <span>Audit Counters</span>
-            <span class="mono">IMMUTABLE</span>
+        <div class="card pq-card">
+          <div class="kv-row">
+            <span class="kv-key">PqOwner Contract</span>
+            <span class="kv-val strong" id="pq-contract-id">Pending deployment</span>
+            <span class="kv-actions">
+              <button type="button" class="copy-btn" data-copy-target="pq-contract-id" aria-label="Copy PqOwner contract ID">Copy</button>
+              <a class="copy-btn" id="link-pq-contract" href="#" target="_blank" rel="noopener noreferrer" hidden>↗</a>
+            </span>
           </div>
-          <div class="kpi-value num" id="kpi-counters">2 Receipts · 1 Escrow</div>
-          <div class="kpi-sub mono" id="kpi-total-spent">Lifetime Settled: 23.5 XLM</div>
-        </article>
+          <div class="kv-row">
+            <span class="kv-key">Governance Tx</span>
+            <span class="kv-val" id="pq-gov-tx">Pending deployment</span>
+            <span class="kv-actions">
+              <a class="copy-btn" id="link-pq-gov-tx" href="#" target="_blank" rel="noopener noreferrer" hidden>Stellar Expert ↗</a>
+            </span>
+          </div>
+          <div class="kv-row">
+            <span class="kv-key">On-Chain PK</span>
+            <span class="kv-val" id="pq-pk-status">1,952 bytes (FIPS-204 Level 3)</span>
+            <span class="kv-actions"></span>
+          </div>
+
+          <div class="cta-row">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-verify-pq-pk">Verify 1,952 B PK on RPC</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-verify-pq-tx">Verify Governance Tx</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-test-pq-corrupt">Test Corrupted ML-DSA-65 Sig</button>
+          </div>
+
+          <div class="pq-verify-output" id="pq-verify-output" aria-live="polite">
+            Ready to inspect live PqOwner public key, governance receipt, or enforcing rejection of a corrupted 3,309-byte FIPS-204 signature.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Zone 4: Verified Architecture & Honest Known Limits -->
+    <section id="architecture" class="section-block" aria-labelledby="arch-heading">
+      <div class="section-head">
+        <h2 id="arch-heading">Verified Architecture &amp; Honest Known Limits</h2>
+        <p class="section-sub">Audited engineering trade-offs, exact OpenZeppelin <span class="mono">stellar-contracts</span> (<span class="mono">main</span>) differences, and explicit security boundaries.</p>
       </div>
 
-      <div class="two-col" style="margin-top: 16px;">
-        <article class="card">
-          <div class="record-head">
-            <h3 style="margin:0; font-size:0.96rem;">Policy Roles &amp; Merchant Allowlist</h3>
-            <span id="merchant-enabled-badge" class="badge badge-live">ALLOWLISTED</span>
+      <div class="arch-grid">
+        <div class="card arch-card">
+          <h3>4 Verified Differences vs OpenZeppelin <span class="mono">stellar-contracts</span> (<span class="mono">main</span>)</h3>
+          <div class="diff-table-wrap" tabindex="0" role="region" aria-label="Comparison with OpenZeppelin stellar-contracts main">
+            <table class="diff-table">
+              <thead>
+                <tr>
+                  <th>Capability</th>
+                  <th>OrbitGuard V3 Implementation</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th>1. Canonical Muxed Allowlist</th>
+                  <td>Normalizes CAP-84 <span class="mono">MuxedAddress</span> (<span class="mono">G…</span>/<span class="mono">C…</span>/<span class="mono">M…</span>/<span class="mono">W…</span>) via <span class="mono">to_muxed.address()</span> so one merchant entry covers all dynamic invoice sub-addresses.</td>
+                </tr>
+                <tr>
+                  <th>2. Per-Payment &amp; Per-Merchant Caps</th>
+                  <td>Enforces both global <span class="mono">max_per_payment</span> and per-merchant <span class="mono">MerchantRule.max_per_payment</span> inside <span class="mono">__check_auth</span> alongside 1h/24h windows.</td>
+                </tr>
+                <tr>
+                  <th>3. Lossless Emergency Pause</th>
+                  <td>Single atomic <span class="mono">config.paused</span> flag freezes agent spending while keeping all merchant allowlists and limits intact across pause/resume.</td>
+                </tr>
+                <tr>
+                  <th>4. Standard <span class="mono">authorizeEntry</span> Passthrough</th>
+                  <td>Accepts the native <span class="mono">Vec&lt;{ public_key, signature }&gt;</span> emitted by <span class="mono">@stellar/stellar-sdk</span> with zero events inside <span class="mono">__check_auth</span> for drop-in x402 / OZ Channels compatibility.</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
-          <ul class="kv-list">
-            <li class="kv-item">
-              <span class="kv-k">Owner (Cold Signer)</span>
-              <a class="kv-v mono" id="role-owner" href="https://stellar.expert/explorer/testnet/account/GCEVYYVLL5I6WYSW2INOQCWZM64C6DMSKUQCJVAFUQBEWUSHATJPQVJ6" target="_blank" rel="noopener noreferrer">GCEVYY...QVJ6</a>
-            </li>
-            <li class="kv-item">
-              <span class="kv-k">Agent (Hot MCP Signer)</span>
-              <a class="kv-v mono" id="role-agent" href="https://stellar.expert/explorer/testnet/account/GDLJEFL5AFRG2ZB5DJDE5M6AC7QLPFHVC5PMYAX34SLDRPICVMLXZGL3" target="_blank" rel="noopener noreferrer">GDLJEF...ZGL3</a>
-            </li>
-            <li class="kv-item">
-              <span class="kv-k">Asset SAC (Native XLM)</span>
-              <a class="kv-v mono" id="role-token" href="https://stellar.expert/explorer/testnet/contract/CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC" target="_blank" rel="noopener noreferrer">CDLZFC...CYSC</a>
-            </li>
-            <li class="kv-item">
-              <span class="kv-k">Approved Merchant</span>
-              <a class="kv-v mono" id="merchant-addr" href="https://stellar.expert/explorer/testnet/account/GBQUM6AI2WOP6YAOREVYUQ5KQ7ZP5VXXNRPW2ECXA4HYSV6SLGP4NU4A" target="_blank" rel="noopener noreferrer">GBQUM6...NU4A</a>
-            </li>
-            <li class="kv-item">
-              <span class="kv-k">Merchant Label &amp; Cap</span>
-              <span class="kv-v mono" id="merchant-meta">OrbitGuard Oracle x402 API · 40 XLM/tx</span>
-            </li>
-            <li class="kv-item">
-              <span class="kv-k">Merchant Paid Volume</span>
-              <span class="kv-v mono" id="merchant-volume">23.5 XLM across 3 settlements</span>
-            </li>
+        </div>
+
+        <div class="card arch-card">
+          <h3>Strict <span class="mono">&le; 1.00&times;L</span> 25-Bucket Ring Window</h3>
+          <p class="section-sub">Pre-allocated 400-byte Persistent <span class="mono">DataKey::Window</span> (<span class="mono">25 &times; i128</span>). Zero linear-weighting approximation.</p>
+          <div class="window-visual" id="window-visual" aria-label="25 hourly buckets: 2 blue slots enforce strict 1-hour burst cap, all 25 slots enforce strict 24-hour cap"></div>
+          <ul class="limits-list">
+            <li><strong>24h cap (all 25 slots at 100% weight):</strong> Defeats the <span class="mono">t=3,599s / t=89,998s</span> <span class="mono">1.999&times;L</span> boundary-clustering exploit; quota releases up to 1h later.</li>
+            <li><strong>1h burst cap (current + previous slot):</strong> Guarantees any sliding 3,600s span stays strictly <span class="mono">&le; hourly_limit</span>.</li>
+            <li><strong>Zero rent drift &amp; timestamp safety:</strong> Pre-allocated in <span class="mono">__constructor</span>; slot clamps to <span class="mono">max(now_slot, head_slot)</span>; Dust-DoS immune at fixed 400 bytes.</li>
           </ul>
-        </article>
-
-        <article class="card">
-          <div class="record-head">
-            <h3 style="margin:0; font-size:0.96rem;">On-Chain Receipts &amp; Timed Escrows</h3>
-            <span class="badge badge-neutral">Persistent Storage</span>
-          </div>
-          <div class="record-stack" id="onchain-records">
-            <div class="record-item">
-              <div class="record-head">
-                <strong class="mono">PaymentReceipt #1 · 12.5 XLM</strong>
-                <span class="badge badge-live">SETTLED</span>
-              </div>
-              <div class="mono" style="color:var(--text-secondary)" id="rec-1-memo">memo: GET /api/oracle/xlm-usd</div>
-              <div class="mono" style="color:var(--text-muted); font-size:0.72rem; overflow-wrap:anywhere;" id="rec-1-req">req_id: 4a88adbb8d7980f7a9cdb5a714cb8ae3cbf7a661a03f660b17fa0c4054962705</div>
-            </div>
-            <div class="record-item">
-              <div class="record-head">
-                <strong class="mono">PaymentReceipt #2 · 1 XLM</strong>
-                <span class="badge badge-live">SETTLED (2026-12-15)</span>
-              </div>
-              <div class="mono" style="color:var(--text-secondary)" id="rec-2-memo">memo: GET /api/oracle/xlm-usd</div>
-              <div class="mono" style="color:var(--text-muted); font-size:0.72rem; overflow-wrap:anywhere;" id="rec-2-req">req_id: 6e697e08818b8edfce332f449cbff2cdd4b705625b623501ef7902cff9d5d13d</div>
-            </div>
-            <div class="record-item">
-              <div class="record-head">
-                <strong class="mono">Escrow #1 · 10 XLM</strong>
-                <span class="badge badge-gold" id="escrow-1-status">RELEASED</span>
-              </div>
-              <div class="mono" style="color:var(--text-secondary)" id="escrow-1-memo">memo: compute-job-001 · 1h TTL</div>
-              <div class="mono" style="color:var(--text-muted); font-size:0.72rem; overflow-wrap:anywhere;" id="escrow-1-req">req_id: 7f37a0bfc0d2e83999afc0a5bd13470ec46660fa3981e649d7738e65863ed723</div>
-            </div>
-          </div>
-        </article>
-      </div>
-    </section>
-
-    <!-- Adversarial Agent Simulator -->
-    <section class="sim-shell" aria-labelledby="sim-heading">
-      <div class="section-head" style="margin-bottom: 6px;">
-        <div>
-          <div class="section-kicker">02 · Interactive Live Soroban VM Verification</div>
-          <h2 id="sim-heading" class="section-title">Adversarial Agent Simulator</h2>
         </div>
-        <span id="sim-mode-badge" class="badge badge-neutral">Ready · Click any scenario</span>
-      </div>
-      <p class="section-desc">
-        Click any scenario below to build a real Soroban <span class="mono">pay_x402(merchant, amount, request_id, memo)</span> transaction envelope and execute <span class="mono">simulateTransaction</span> live against Stellar Testnet RPC—zero gas, zero private key.
-      </p>
 
-      <div class="sim-grid" role="group" aria-label="Adversarial simulation scenarios">
-        <button type="button" class="scenario-btn" data-scenario="valid" data-outcome="pass">
-          <div class="scenario-num">
-            <span>SCENARIO 01</span>
-            <span class="badge badge-live">HTTP 200</span>
-          </div>
-          <div class="scenario-title">Valid x402 Merchant Payment</div>
-          <div class="scenario-desc">1 XLM to allowlisted Oracle API with fresh SHA-256 nonce. Passes all guards &amp; unlocks HTTP 200.</div>
-        </button>
-
-        <button type="button" class="scenario-btn" data-scenario="overlimit" data-outcome="block">
-          <div class="scenario-num">
-            <span>SCENARIO 02</span>
-            <span class="badge badge-danger">BLOCKED #7</span>
-          </div>
-          <div class="scenario-title">Over-Daily-Limit Spend</div>
-          <div class="scenario-desc">Prompt-injected agent tries to spend 160 XLM (&gt; 150 XLM daily cap &amp; 50 XLM/tx cap). Rejected on-chain.</div>
-        </button>
-
-        <button type="button" class="scenario-btn" data-scenario="rogue" data-outcome="block">
-          <div class="scenario-num">
-            <span>SCENARIO 03</span>
-            <span class="badge badge-danger">BLOCKED #6</span>
-          </div>
-          <div class="scenario-title">Unlisted Merchant Drain</div>
-          <div class="scenario-desc">Agent attempts 25 XLM transfer to unapproved address. Blocked by on-chain Merchant Allowlist.</div>
-        </button>
-
-        <button type="button" class="scenario-btn" data-scenario="replay" data-outcome="block">
-          <div class="scenario-num">
-            <span>SCENARIO 04</span>
-            <span class="badge badge-danger">BLOCKED #10</span>
-          </div>
-          <div class="scenario-title">Replay Attack (Reused Nonce)</div>
-          <div class="scenario-desc">Re-submits Receipt #1's exact SHA-256 <span class="mono">request_id</span>. Blocked by persistent Nonce Guard.</div>
-        </button>
-      </div>
-
-      <div class="sim-helper-row">
-        <span>Bonus check: test per-merchant cap violation (45 XLM &gt; 40 XLM merchant cap, within 50 XLM global cap):</span>
-        <button type="button" class="btn btn-sm" id="sim-merchant-cap-btn">Simulate 45 XLM (Error #8 ExceedsMerchantCap)</button>
-      </div>
-
-      <div class="sim-output" aria-live="polite">
-        <div class="sim-output-bar">
-          <div class="sim-verdict" id="sim-verdict">
-            <span class="badge badge-neutral">IDLE</span>
-            <span>Select a scenario above to run a live Soroban VM simulation</span>
-          </div>
-          <div style="display:flex; align-items:center; gap:8px;">
-            <span class="mono" style="font-size:0.74rem; color:var(--text-secondary)" id="sim-meta">Method: pay_x402</span>
-            <button type="button" class="btn btn-sm" id="copy-xdr-btn" disabled>Copy Envelope XDR</button>
-          </div>
-        </div>
-        <div class="sim-panels">
-          <div class="sim-pane">
-            <div class="pane-label">
-              <span>Soroban Contract Call &amp; VM Result</span>
-              <span id="sim-err-code" style="color:var(--accent-gold)">—</span>
-            </div>
-            <pre class="code-block" id="sim-soroban-trace">Click any scenario button to inspect the live Soroban RPC response, decoded GuardError enum, and unsigned transaction envelope XDR.</pre>
-          </div>
-          <div class="sim-pane">
-            <div class="pane-label">
-              <span>MCP Tool Trace (JSON-RPC 2.0)</span>
-              <span id="sim-http-status" style="color:var(--accent-teal)">—</span>
-            </div>
-            <pre class="code-block" id="sim-mcp-trace">// MCP server (mcp/server.mjs) translates agent tool calls into
-// orbitguard_simulate_payment / orbitguard_fetch_x402 invocations
-// before any funds can move on Stellar Soroban.</pre>
-          </div>
+        <div class="card arch-card" style="grid-column: 1 / -1;">
+          <h3>Honest Known Limits</h3>
+          <ul class="limits-list">
+            <li><strong>Unaudited hackathon software:</strong> Smart account and PqOwner contracts have Rust attack suites and <span class="mono">proptest</span> window invariants, but have not undergone a third-party security audit.</li>
+            <li><strong>Off-chain invoice replay boundary:</strong> Soroban host nonces block single-signature replay; re-signing the same off-chain invoice with a fresh nonce authorizes a second payment unless the merchant enforces single-use invoice consumption.</li>
+            <li><strong>Post-quantum exposure window:</strong> If the hot Ed25519 key is broken by a quantum adversary, loss is bounded to <strong>&le; <span class="mono">daily_limit</span> per 24h window</strong> until the ML-DSA-65 Owner pauses the vault or rotates the agent key.</li>
+            <li><strong>Per-authorization cap scope:</strong> <span class="mono">max_per_payment</span> bounds each authorization entry (<span class="mono">auth_contexts.len() == 1</span>); a wrapper contract batching multiple signed entries in one transaction remains strictly bounded by the 1h and 24h sliding window limits.</li>
+            <li><strong>Outer fee-payer envelope &amp; RPC retention:</strong> Outer transaction fee-payer signatures remain Ed25519 (ML-DSA-65 governs Smart Account admin sovereignty); Soroban RPC retains ~7 days of tx history, with automatic Horizon fallback for older receipts.</li>
+          </ul>
         </div>
       </div>
     </section>
 
-    <!-- Verified 9 Testnet Transactions -->
-    <section aria-labelledby="tx-table-heading">
-      <div class="section-head">
-        <div>
-          <div class="section-kicker">03 · Verifiable Testnet Audit Trail</div>
-          <h2 id="tx-table-heading" class="section-title">All 9 Verified Stellar Testnet Transactions</h2>
-        </div>
-        <p class="section-desc">Full lifecycle from WASM upload and policy initialization through x402 Receipts #1/#2 and Escrow #1 settlement.</p>
-      </div>
-
-      <div tabindex="0" role="region" aria-labelledby="tx-table-heading" class="table-wrapper">
-        <table class="tx-table">
-          <caption>Verified Stellar Testnet transactions for OrbitGuard contract CCKAQQPY7HJR52IZOS2ZRRWGBSXCLT4HBIBWF5QHNNW2ZSBBK3JEHFW4</caption>
-          <thead>
-            <tr>
-              <th scope="col">Step</th>
-              <th scope="col">On-Chain Action</th>
-              <th scope="col">Ledger</th>
-              <th scope="col">Transaction Hash</th>
-              <th scope="col">Explorer &amp; Horizon</th>
-            </tr>
-          </thead>
-          <tbody id="tx-table-body"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- MCP 6-Tool Schema Explorer & Quickstart -->
-    <section aria-labelledby="mcp-heading">
-      <div class="section-head">
-        <div>
-          <div class="section-kicker">04 · Model Context Protocol Integration</div>
-          <h2 id="mcp-heading" class="section-title">MCP 6-Tool Schema Explorer &amp; Quickstart</h2>
-        </div>
-        <p class="section-desc">Drop-in stdio JSON-RPC 2.0 server (<span class="mono">mcp/server.mjs</span>) for Claude Desktop, Cursor, Codex, and Antigravity.</p>
-      </div>
-
-      <div class="two-col">
-        <div class="accordion" id="mcp-accordion" aria-label="MCP Tools"></div>
-
-        <div style="display:flex; flex-direction:column; gap:14px;">
-          <article class="card">
-            <div class="record-head" style="margin-bottom:10px;">
-              <h3 style="margin:0; font-size:0.95rem;">MCP Client Configuration</h3>
-              <button type="button" class="btn btn-sm" id="copy-mcp-btn">Copy JSON</button>
-            </div>
-            <pre class="code-block" id="mcp-config-snippet">{
-  "mcpServers": {
-    "stellar-orbitguard": {
-      "command": "node",
-      "args": ["mcp/server.mjs"],
-      "env": {
-        "ORBITGUARD_CONTRACT_ID": "CCKAQQPY7HJR52IZOS2ZRRWGBSXCLT4HBIBWF5QHNNW2ZSBBK3JEHFW4"
-      }
-    }
-  }
-}</pre>
-          </article>
-
-          <article class="card">
-            <div class="record-head" style="margin-bottom:10px;">
-              <h3 style="margin:0; font-size:0.95rem;">One-Command Local Verification (Zero Secrets)</h3>
-              <button type="button" class="btn btn-sm" id="copy-cli-btn">Copy Commands</button>
-            </div>
-            <pre class="code-block" id="cli-quickstart-snippet">git clone https://github.com/boowenchen/stellar-orbitguard.git
-cd stellar-orbitguard
-npm install
-npm run demo   # Live Testnet reads + 3 attack blocks + HTTP 402 -> 200
-npm test       # 5/5 Node + MCP + Live Testnet RPC integration tests
-cargo test     # 5/5 Soroban Rust contract policy &amp; escrow suites</pre>
-          </article>
-        </div>
-      </div>
-    </section>
+    <footer class="footer">
+      <div>Stellar OrbitGuard V3 · Protocol 30 Smart Account + FIPS-204 ML-DSA-65 Cold Owner</div>
+      <div class="mono">Static HTML/CSS/JS · Direct Soroban RPC · Zero Backend · MIT License</div>
+    </footer>
   </main>
 
-  <footer>
-    <div class="footer-inner">
-      <span>Stellar OrbitGuard · Built for <strong>Stellar Hacks: Full Orbit</strong> · Protocol 30 "Bell" · MIT License</span>
-      <span class="mono">Zero Backend · Zero Private Keys · Direct Soroban Testnet JSON-RPC</span>
-    </div>
-  </footer>
-
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
-
-  <script>
-    (function () {
-      "use strict";
-
-      const CONFIG = {
-        rpcUrl: "https://soroban-testnet.stellar.org",
-        horizonUrl: "https://horizon-testnet.stellar.org",
-        networkPassphrase: "Test SDF Network ; September 2015",
-        contractId: "CCKAQQPY7HJR52IZOS2ZRRWGBSXCLT4HBIBWF5QHNNW2ZSBBK3JEHFW4",
-        tokenId: "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
-        demoOwner: "GCEVYYVLL5I6WYSW2INOQCWZM64C6DMSKUQCJVAFUQBEWUSHATJPQVJ6",
-        demoAgent: "GDLJEFL5AFRG2ZB5DJDE5M6AC7QLPFHVC5PMYAX34SLDRPICVMLXZGL3",
-        demoMerchant: "GBQUM6AI2WOP6YAOREVYUQ5KQ7ZP5VXXNRPW2ECXA4HYSV6SLGP4NU4A",
-        demoRogue: "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF",
-      };
-
-      const GUARD_ERRORS = {
-        1: "AlreadyInitialized",
-        2: "NotInitialized",
-        3: "InvalidAmount",
-        4: "InvalidLimits",
-        5: "VaultPaused",
-        6: "MerchantNotApproved",
-        7: "ExceedsPerTxLimit",
-        8: "ExceedsMerchantCap",
-        9: "ExceedsDailyLimit",
-        10: "DuplicateRequestId",
-        11: "InsufficientVaultBalance",
-        12: "EscrowNotFound",
-        13: "EscrowNotOpen",
-        14: "EscrowNotExpired",
-        15: "InvalidExpiry",
-      };
-
-      const ESCROW_STATUS = {
-        0: "OPEN",
-        1: "RELEASED",
-        2: "REFUNDED",
-      };
-
-      // Honest verified Testnet fallback snapshot (captured 2026-12-16) used ONLY if RPC/CDN fails
-      const CACHED_SNAPSHOT = {
-        capturedAt: "2026-12-16T17:30Z",
-        latestLedger: 6283714,
-        policy: {
-          owner: CONFIG.demoOwner,
-          agent: CONFIG.demoAgent,
-          token: CONFIG.tokenId,
-          per_tx_limit: "500000000",
-          daily_limit: "1500000000",
-          paused: false,
-          current_day: "20803",
-          spent_today: "0",
-          total_spent: "235000000",
-          receipt_count: "2",
-          escrow_count: "1",
-          locked_escrow_total: "0",
-          remaining_daily_budget: "1500000000",
-          vault_balance: "2265000000",
-          available_balance: "2265000000",
-        },
-        merchant: {
-          merchant: CONFIG.demoMerchant,
-          label: "OrbitGuard Oracle x402 API",
-          max_per_tx: "400000000",
-          enabled: true,
-          total_paid: "235000000",
-          tx_count: "3",
-        },
-        receipt1: {
-          id: "1",
-          merchant: CONFIG.demoMerchant,
-          amount: "125000000",
-          request_id: "4a88adbb8d7980f7a9cdb5a714cb8ae3cbf7a661a03f660b17fa0c4054962705",
-          memo: "GET /api/oracle/xlm-usd",
-          timestamp: "1797076272",
-        },
-        receipt2: {
-          id: "2",
-          merchant: CONFIG.demoMerchant,
-          amount: "10000000",
-          request_id: "6e697e08818b8edfce332f449cbff2cdd4b705625b623501ef7902cff9d5d13d",
-          memo: "GET /api/oracle/xlm-usd",
-          timestamp: "1797346423",
-        },
-        escrow1: {
-          id: "1",
-          merchant: CONFIG.demoMerchant,
-          amount: "100000000",
-          request_id: "7f37a0bfc0d2e83999afc0a5bd13470ec46660fa3981e649d7738e65863ed723",
-          memo: "compute-job-001",
-          created_at: "1797076277",
-          expires_at: "1797079872",
-          status: 1,
-        },
-      };
-
-      const VERIFIED_TXS = [
-        { step: "#1", action: "Upload WASM (19,583 B optimized)", ledger: "—", hash: "2f38447eb1bc32deddba7cdeb1f495b9b63671d74a8d9a8e3eed6c726794905b" },
-        { step: "#2", action: "Deploy Contract (CCKAQQ...HFW4)", ledger: "—", hash: "32af8764ab4481e22cbdc4c0de088ffe726258d62ee42e4e9b1b6f0ac91f71b0" },
-        { step: "#3", action: "init (50 XLM/tx, 150 XLM/day)", ledger: "6210521", hash: "df100a8492b2fc8fe9f53306d6a5cb419612929a6ea10087c754d6edb1df9242" },
-        { step: "#4", action: "deposit (250 XLM SAC custody)", ledger: "6210522", hash: "797a1bc6adcd371239653317bf4c88521c216de8e9de9c8b698deff9be4b81f5" },
-        { step: "#5", action: "approve_merchant (40 XLM/tx cap)", ledger: "6210523", hash: "628546a3a6440f2c3991d7d78b6cc8ec33ffb8a354725a0d819c3b87b18fcaef" },
-        { step: "#6", action: "pay_x402 (12.5 XLM + Receipt #1)", ledger: "6210524", hash: "09b1caddb30ab425e5b39ebabd6d44bae69307f870d9102bfa083a2f0a6c7d32" },
-        { step: "#7", action: "create_escrow (10 XLM, 1h TTL)", ledger: "6210525", hash: "9ec19d734320cc324a61da6d07413a2b80a9f8d600f606716e700a0ee0e32cd5" },
-        { step: "#8", action: "release_escrow (Escrow #1 settled)", ledger: "6210526", hash: "77dde7609c7cc6d31e806da15584ca19c96ebedb0582e30cc57485af2c819704" },
-        { step: "#9", action: "pay_x402 (1 XLM + Receipt #2, 2026-12-15)", ledger: "6264554", hash: "e7b103e8b92c5bfa9071eee88a2c63dcbc3ee36c86bc177963324c1d901d7f99" },
-      ];
-
-      const MCP_TOOLS = [
-        {
-          name: "orbitguard_status",
-          tag: "read · policy",
-          description: "Read live on-chain OrbitGuard policy configuration, remaining daily spending budget, pause state, and vault token balances from Stellar Testnet.",
-          inputSchema: { type: "object", properties: {} },
-        },
-        {
-          name: "orbitguard_check_merchant",
-          tag: "read · allowlist",
-          description: "Check whether a Stellar merchant address is allowlisted in the OrbitGuard contract, its per-transaction cap, and cumulative paid stats.",
-          inputSchema: {
-            type: "object",
-            properties: {
-              merchant: { type: "string", description: "Stellar G... or C... address of the merchant." },
-            },
-            required: ["merchant"],
-          },
-        },
-        {
-          name: "orbitguard_get_receipt",
-          tag: "read · audit",
-          description: "Fetch an immutable on-chain x402 PaymentReceipt by numeric receipt ID.",
-          inputSchema: {
-            type: "object",
-            properties: {
-              receipt_id: { type: "integer", minimum: 1 },
-            },
-            required: ["receipt_id"],
-          },
-        },
-        {
-          name: "orbitguard_get_escrow",
-          tag: "read · escrow",
-          description: "Fetch an on-chain EscrowRecord by numeric escrow ID to inspect lock status, expiry timestamp, and merchant.",
-          inputSchema: {
-            type: "object",
-            properties: {
-              escrow_id: { type: "integer", minimum: 1 },
-            },
-            required: ["escrow_id"],
-          },
-        },
-        {
-          name: "orbitguard_simulate_payment",
-          tag: "preflight · zero-gas",
-          description: "Pre-flight simulate an x402 payment against the live Soroban contract to confirm whether on-chain policy (allowlist, per-tx cap, merchant cap, daily limit, replay check, kill-switch) permits it without spending gas.",
-          inputSchema: {
-            type: "object",
-            properties: {
-              merchant: { type: "string" },
-              amount_stroops: { type: "string", description: "Amount in stroops (1 XLM = 10000000 stroops)." },
-              request_id_hex: { type: "string", description: "Optional 64-char hex SHA-256 request ID; generated from memo if omitted." },
-              memo: { type: "string" },
-            },
-            required: ["merchant", "amount_stroops"],
-          },
-        },
-        {
-          name: "orbitguard_fetch_x402",
-          tag: "settle · HTTP 402",
-          description: "Fetch an HTTP 402 paywalled URL. Parses X-402 challenge headers, pre-flights against OrbitGuard on-chain policy, and either settles live (if AGENT_SECRET env var is set) or verifies with a supplied tx_hash.",
-          inputSchema: {
-            type: "object",
-            properties: {
-              url: { type: "string", description: "Target HTTP(S) x402 endpoint URL." },
-              tx_hash: { type: "string", description: "Optional existing verified pay_x402 transaction hash to present as proof." },
-            },
-            required: ["url"],
-          },
-        },
-      ];
-
-      let liveState = structuredClone(CACHED_SNAPSHOT);
-      let isLiveRpc = false;
-      let lastXdr = "";
-      let sdkPromise = null;
-
-      function $(id) {
-        return document.getElementById(id);
-      }
-
-      function showToast(msg) {
-        const el = $("toast");
-        el.textContent = msg;
-        el.classList.add("show");
-        clearTimeout(el._t);
-        el._t = setTimeout(() => el.classList.remove("show"), 2200);
-      }
-
-      async function copyText(text, label) {
-        try {
-          await navigator.clipboard.writeText(text);
-          showToast(`Copied ${label}`);
-        } catch {
-          showToast("Clipboard blocked by browser");
-        }
-      }
-
-      function formatXlm(stroops) {
-        const v = BigInt(stroops || "0");
-        const neg = v < 0n;
-        const abs = neg ? -v : v;
-        const whole = abs / 10000000n;
-        const frac = (abs % 10000000n).toString().padStart(7, "0").replace(/0+$/, "");
-        return `${neg ? "-" : ""}${whole}${frac ? "." + frac : ""} XLM`;
-      }
-
-      function shortAddr(addr) {
-        if (!addr || addr.length < 14) return addr || "—";
-        return `${addr.slice(0, 6)}...${addr.slice(-6)}`;
-      }
-
-      function shortHash(hash) {
-        return `${hash.slice(0, 12)}...${hash.slice(-8)}`;
-      }
-
-      function hexToBytes(hex) {
-        const clean = hex.replace(/^0x/, "");
-        const out = new Uint8Array(clean.length / 2);
-        for (let i = 0; i < out.length; i++) {
-          out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
-        }
-        return out;
-      }
-
-      function bytesToHex(bytes) {
-        return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-      }
-
-      async function sha256Hex(text) {
-        if (window.crypto && window.crypto.subtle) {
-          const data = new TextEncoder().encode(text);
-          const digest = await window.crypto.subtle.digest("SHA-256", data);
-          return bytesToHex(new Uint8Array(digest));
-        }
-        // Fallback deterministic 64-hex if non-secure context
-        let h = "";
-        for (let i = 0; i < 64; i++) {
-          h += ((text.charCodeAt(i % text.length) + i * 17) % 16).toString(16);
-        }
-        return h;
-      }
-
-      function normalizeScVal(val) {
-        if (typeof val === "bigint") return val.toString();
-        if (val instanceof Uint8Array) return bytesToHex(val);
-        if (Array.isArray(val)) return val.map(normalizeScVal);
-        if (val && typeof val === "object") {
-          const out = {};
-          for (const [k, v] of Object.entries(val)) {
-            out[k] = normalizeScVal(v);
-          }
-          return out;
-        }
-        return val;
-      }
-
-      function decodeGuardError(errMsg) {
-        const m = String(errMsg || "").match(/Error\(Contract,\s*#(\d+)\)/);
-        if (!m) return null;
-        const code = Number(m[1]);
-        return { code, name: GUARD_ERRORS[code] || `UnknownContractError(${code})` };
-      }
-
-      function loadScript(src) {
-        return new Promise((resolve, reject) => {
-          const s = document.createElement("script");
-          s.src = src;
-          s.async = true;
-          s.onload = () => resolve();
-          s.onerror = () => reject(new Error(`Failed to load ${src}`));
-          document.head.appendChild(s);
-        });
-      }
-
-      async function getSdk() {
-        if (window.StellarSdk) return window.StellarSdk;
-        if (!sdkPromise) {
-          sdkPromise = (async () => {
-            const urls = [
-              "https://cdn.jsdelivr.net/npm/@stellar/stellar-sdk@17.4.0/dist/stellar-sdk.min.js",
-              "https://unpkg.com/@stellar/stellar-sdk@17.4.0/dist/stellar-sdk.min.js",
-            ];
-            let lastErr;
-            for (const url of urls) {
-              try {
-                await loadScript(url);
-                if (window.StellarSdk) return window.StellarSdk;
-              } catch (e) {
-                lastErr = e;
-              }
-            }
-            throw lastErr || new Error("StellarSdk unavailable");
-          })();
-        }
-        return sdkPromise;
-      }
-
-      async function simulateContractCall(method, args = [], sourcePub = CONFIG.demoRogue) {
-        const sdk = await getSdk();
-        const server = new sdk.rpc.Server(CONFIG.rpcUrl);
-        const contract = new sdk.Contract(CONFIG.contractId);
-        const account = new sdk.Account(sourcePub, "0");
-        const tx = new sdk.TransactionBuilder(account, {
-          fee: "100",
-          networkPassphrase: CONFIG.networkPassphrase,
-        })
-          .addOperation(contract.call(method, ...args))
-          .setTimeout(30)
-          .build();
-
-        const xdr = tx.toXDR();
-        const t0 = performance.now();
-        const sim = await server.simulateTransaction(tx);
-        const elapsedMs = Math.round(performance.now() - t0);
-
-        if (sdk.rpc.Api.isSimulationError(sim)) {
-          return {
-            ok: false,
-            xdr,
-            elapsedMs,
-            error: sim.error,
-            guardError: decodeGuardError(sim.error),
-          };
-        }
-        return {
-          ok: true,
-          xdr,
-          elapsedMs,
-          minResourceFee: sim.minResourceFee || null,
-          value: sim.result && sim.result.retval
-            ? normalizeScVal(sdk.scValToNative(sim.result.retval))
-            : null,
-        };
-      }
-
-      function renderStaticTablesAndTools() {
-        // Render 9 verified Testnet transactions safely via DOM APIs
-        const tbody = $("tx-table-body");
-        tbody.textContent = "";
-        for (const tx of VERIFIED_TXS) {
-          const tr = document.createElement("tr");
-
-          const th = document.createElement("th");
-          th.scope = "row";
-          th.className = "mono";
-          th.textContent = tx.step;
-          tr.appendChild(th);
-
-          const tdAction = document.createElement("td");
-          tdAction.textContent = tx.action;
-          tr.appendChild(tdAction);
-
-          const tdLedger = document.createElement("td");
-          tdLedger.className = "mono";
-          tdLedger.textContent = tx.ledger;
-          tr.appendChild(tdLedger);
-
-          const tdHash = document.createElement("td");
-          tdHash.className = "mono";
-          tdHash.title = tx.hash;
-          tdHash.textContent = shortHash(tx.hash);
-          tr.appendChild(tdHash);
-
-          const tdLinks = document.createElement("td");
-          tdLinks.style.whiteSpace = "nowrap";
-
-          const aExpert = document.createElement("a");
-          aExpert.href = `https://stellar.expert/explorer/testnet/tx/${tx.hash}`;
-          aExpert.target = "_blank";
-          aExpert.rel = "noopener noreferrer";
-          aExpert.textContent = "Stellar Expert";
-          tdLinks.appendChild(aExpert);
-
-          const sep = document.createTextNode(" · ");
-          tdLinks.appendChild(sep);
-
-          const aHorizon = document.createElement("a");
-          aHorizon.href = `${CONFIG.horizonUrl}/transactions/${tx.hash}`;
-          aHorizon.target = "_blank";
-          aHorizon.rel = "noopener noreferrer";
-          aHorizon.textContent = "Horizon JSON";
-          tdLinks.appendChild(aHorizon);
-
-          tr.appendChild(tdLinks);
-          tbody.appendChild(tr);
-        }
-
-        // Render 6 MCP tools in native <details> accordion
-        const acc = $("mcp-accordion");
-        acc.textContent = "";
-        MCP_TOOLS.forEach((tool, idx) => {
-          const details = document.createElement("details");
-          if (idx === 0) details.open = true;
-
-          const summary = document.createElement("summary");
-          const nameSpan = document.createElement("span");
-          nameSpan.className = "mono";
-          nameSpan.textContent = tool.name;
-          const tagSpan = document.createElement("span");
-          tagSpan.className = "tool-tag";
-          tagSpan.textContent = tool.tag;
-          summary.appendChild(nameSpan);
-          summary.appendChild(tagSpan);
-
-          const body = document.createElement("div");
-          body.className = "tool-body";
-          const desc = document.createElement("p");
-          desc.className = "tool-desc";
-          desc.textContent = tool.description;
-          const pre = document.createElement("pre");
-          pre.className = "code-block";
-          pre.textContent = JSON.stringify({ name: tool.name, inputSchema: tool.inputSchema }, null, 2);
-
-          body.appendChild(desc);
-          body.appendChild(pre);
-          details.appendChild(summary);
-          details.appendChild(body);
-          acc.appendChild(details);
-        });
-      }
-
-      function renderState(state, live, latencyMs) {
-        const badge = $("data-source-badge");
-        badge.className = live ? "badge badge-live" : "badge badge-cached";
-        badge.textContent = "";
-        const dot = document.createElement("span");
-        dot.className = "pulse-dot";
-        dot.setAttribute("aria-hidden", "true");
-        badge.appendChild(dot);
-        badge.appendChild(
-          document.createTextNode(
-            live ? "LIVE SOROBAN TESTNET RPC" : `CACHED SNAPSHOT (${CACHED_SNAPSHOT.capturedAt})`
-          )
-        );
-
-        $("latest-ledger").textContent = state.latestLedger ? String(state.latestLedger) : "—";
-        $("rpc-latency").textContent = live && latencyMs != null ? `${latencyMs} ms` : "fallback";
-
-        const p = state.policy;
-        const pauseBadge = $("vault-pause-badge");
-        if (p.paused) {
-          pauseBadge.className = "badge badge-danger";
-          pauseBadge.textContent = "PAUSED · KILL-SWITCH ON";
-        } else {
-          pauseBadge.className = "badge badge-live";
-          pauseBadge.textContent = "UNPAUSED · ACTIVE";
-        }
-
-        $("kpi-balance").textContent = formatXlm(p.vault_balance);
-        $("kpi-balance-sub").textContent = `Available: ${formatXlm(p.available_balance)} · Locked Escrow: ${formatXlm(p.locked_escrow_total)}`;
-
-        $("kpi-remaining").textContent = formatXlm(p.remaining_daily_budget);
-        $("kpi-utc-day").textContent = `UTC Day ${p.current_day}`;
-        $("kpi-spent-sub").textContent = `Spent Today: ${formatXlm(p.spent_today)} / ${formatXlm(p.daily_limit)} Daily Cap`;
-
-        const dailyLim = BigInt(p.daily_limit || "1");
-        const rem = BigInt(p.remaining_daily_budget || "0");
-        const pct = dailyLim > 0n ? Number((rem * 100n) / dailyLim) : 0;
-        $("daily-meter-fill").style.width = `${Math.max(0, Math.min(100, pct))}%`;
-
-        $("kpi-pertx").textContent = `${formatXlm(p.per_tx_limit)} / tx`;
-        const mCap = state.merchant ? formatXlm(state.merchant.max_per_tx) : "40 XLM";
-        $("kpi-caps-sub").textContent = `Daily Cap: ${formatXlm(p.daily_limit)} · Merchant Cap: ${mCap}`;
-
-        $("kpi-counters").textContent = `${p.receipt_count} Receipts · ${p.escrow_count} Escrow`;
-        $("kpi-total-spent").textContent = `Lifetime Settled: ${formatXlm(p.total_spent)}`;
-
-        $("role-owner").textContent = shortAddr(p.owner);
-        $("role-owner").href = `https://stellar.expert/explorer/testnet/account/${p.owner}`;
-        $("role-agent").textContent = shortAddr(p.agent);
-        $("role-agent").href = `https://stellar.expert/explorer/testnet/account/${p.agent}`;
-        $("role-token").textContent = shortAddr(p.token);
-        $("role-token").href = `https://stellar.expert/explorer/testnet/contract/${p.token}`;
-
-        if (state.merchant) {
-          const m = state.merchant;
-          const mBadge = $("merchant-enabled-badge");
-          mBadge.className = m.enabled ? "badge badge-live" : "badge badge-danger";
-          mBadge.textContent = m.enabled ? "ALLOWLISTED" : "REVOKED";
-          $("merchant-addr").textContent = shortAddr(m.merchant);
-          $("merchant-addr").href = `https://stellar.expert/explorer/testnet/account/${m.merchant}`;
-          $("merchant-meta").textContent = `${m.label} · ${formatXlm(m.max_per_tx)}/tx`;
-          $("merchant-volume").textContent = `${formatXlm(m.total_paid)} across ${m.tx_count} settlements`;
-        }
-
-        if (state.receipt1) {
-          $("rec-1-memo").textContent = `memo: ${state.receipt1.memo} · ${formatXlm(state.receipt1.amount)}`;
-          $("rec-1-req").textContent = `req_id: ${state.receipt1.request_id}`;
-        }
-        if (state.receipt2) {
-          $("rec-2-memo").textContent = `memo: ${state.receipt2.memo} · ${formatXlm(state.receipt2.amount)}`;
-          $("rec-2-req").textContent = `req_id: ${state.receipt2.request_id}`;
-        }
-        if (state.escrow1) {
-          const st = ESCROW_STATUS[state.escrow1.status] || String(state.escrow1.status);
-          $("escrow-1-status").textContent = st;
-          $("escrow-1-memo").textContent = `memo: ${state.escrow1.memo} · ${formatXlm(state.escrow1.amount)}`;
-          $("escrow-1-req").textContent = `req_id: ${state.escrow1.request_id}`;
-        }
-
-        $("policy-sync-note").textContent = live
-          ? `Live on-chain state read from ${CONFIG.rpcUrl} at ledger #${state.latestLedger} (${latencyMs} ms).`
-          : `RPC unavailable — displaying verified Testnet snapshot from ${CACHED_SNAPSHOT.capturedAt}. Click Refresh to retry.`;
-      }
-
-      async function fetchLiveChainState() {
-        const btn = $("refresh-btn");
-        btn.disabled = true;
-        btn.textContent = "Querying RPC...";
-        const t0 = performance.now();
-
-        try {
-          const sdk = await getSdk();
-          const healthResp = await fetch(CONFIG.rpcUrl, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getHealth" }),
-          });
-          if (!healthResp.ok) throw new Error(`HTTP ${healthResp.status}`);
-          const healthJson = await healthResp.json();
-          const latestLedger = healthJson?.result?.latestLedger || null;
-
-          const [polRes, remRes, balRes, availRes, merchRes, rec1Res, rec2Res, esc1Res] =
-            await Promise.all([
-              simulateContractCall("get_policy"),
-              simulateContractCall("get_remaining_daily_budget"),
-              simulateContractCall("vault_balance"),
-              simulateContractCall("available_balance"),
-              simulateContractCall("get_merchant", [new sdk.Address(CONFIG.demoMerchant).toScVal()]),
-              simulateContractCall("get_receipt", [sdk.nativeToScVal(1n, { type: "u64" })]),
-              simulateContractCall("get_receipt", [sdk.nativeToScVal(2n, { type: "u64" })]),
-              simulateContractCall("get_escrow", [sdk.nativeToScVal(1n, { type: "u64" })]),
-            ]);
-
-          if (!polRes.ok || !polRes.value) {
-            throw new Error(polRes.error || "get_policy failed");
-          }
-
-          const latencyMs = Math.round(performance.now() - t0);
-          liveState = {
-            latestLedger,
-            policy: {
-              ...polRes.value,
-              remaining_daily_budget: remRes.ok ? remRes.value : polRes.value.daily_limit,
-              vault_balance: balRes.ok ? balRes.value : CACHED_SNAPSHOT.policy.vault_balance,
-              available_balance: availRes.ok ? availRes.value : CACHED_SNAPSHOT.policy.available_balance,
-            },
-            merchant: merchRes.ok ? merchRes.value : CACHED_SNAPSHOT.merchant,
-            receipt1: rec1Res.ok ? rec1Res.value : CACHED_SNAPSHOT.receipt1,
-            receipt2: rec2Res.ok ? rec2Res.value : CACHED_SNAPSHOT.receipt2,
-            escrow1: esc1Res.ok ? esc1Res.value : CACHED_SNAPSHOT.escrow1,
-          };
-          isLiveRpc = true;
-          renderState(liveState, true, latencyMs);
-        } catch (err) {
-          console.warn("Soroban RPC live fetch failed, using verified cached snapshot:", err);
-          isLiveRpc = false;
-          liveState = structuredClone(CACHED_SNAPSHOT);
-          renderState(liveState, false, null);
-        } finally {
-          btn.disabled = false;
-          btn.textContent = "Refresh Chain State";
-        }
-      }
-
-      async function runScenario(key) {
-        document.querySelectorAll(".scenario-btn").forEach((b) => {
-          b.classList.toggle("active", b.dataset.scenario === key);
-        });
-
-        const modeBadge = $("sim-mode-badge");
-        modeBadge.className = "badge badge-gold";
-        modeBadge.textContent = "Simulating against Soroban VM...";
-        $("copy-xdr-btn").disabled = true;
-
-        const r1ReqId = liveState.receipt1?.request_id || CACHED_SNAPSHOT.receipt1.request_id;
-        const freshNonce = await sha256Hex(`orbitguard-web-sim:${key}:${Date.now()}`);
-
-        const definitions = {
-          valid: {
-            label: "Valid x402 Merchant Payment",
-            merchant: CONFIG.demoMerchant,
-            amountStroops: "10000000", // 1 XLM
-            requestIdHex: freshNonce,
-            memo: "GET /api/oracle/xlm-usd",
-            expectedHttp: "HTTP 200 OK · Unlocked",
-            guardNote: "All 7 on-chain checks passed (agent auth, unpaused, allowlist, per-tx <= 50 XLM, merchant cap <= 40 XLM, daily <= 150 XLM, unused request_id).",
-            fallbackResult: {
-              ok: true,
-              minResourceFee: "305371",
-              value: {
-                id: String(Number(liveState.policy.receipt_count || 2) + 1),
-                merchant: CONFIG.demoMerchant,
-                amount: "10000000",
-                request_id: freshNonce,
-                memo: "GET /api/oracle/xlm-usd",
-              },
-            },
-          },
-          overlimit: {
-            label: "Over-Daily-Limit Spend (160 XLM > 150 XLM Daily & 50 XLM/tx)",
-            merchant: CONFIG.demoMerchant,
-            amountStroops: "1600000000", // 160 XLM
-            requestIdHex: freshNonce,
-            memo: "prompt-injected-drain-160xlm",
-            expectedHttp: "HTTP 403 Blocked by OrbitGuard",
-            guardNote: "check_and_reserve_budget() rejects 160 XLM immediately at per_tx_limit (50 XLM) before even reaching daily_limit (150 XLM); zero funds move.",
-            fallbackResult: {
-              ok: false,
-              error: "HostError: Error(Contract, #7)",
-              guardError: { code: 7, name: "ExceedsPerTxLimit" },
-            },
-          },
-          merchantcap: {
-            label: "Over Per-Merchant Cap (45 XLM > 40 XLM Merchant Cap)",
-            merchant: CONFIG.demoMerchant,
-            amountStroops: "450000000", // 45 XLM
-            requestIdHex: freshNonce,
-            memo: "over-merchant-cap-45xlm",
-            expectedHttp: "HTTP 403 Blocked by OrbitGuard",
-            guardNote: "45 XLM passes global per_tx_limit (50 XLM) and daily_limit (150 XLM), but is caught by the per-merchant ceiling (40 XLM).",
-            fallbackResult: {
-              ok: false,
-              error: "HostError: Error(Contract, #8)",
-              guardError: { code: 8, name: "ExceedsMerchantCap" },
-            },
-          },
-          rogue: {
-            label: "Unlisted Merchant Drain Attempt (25 XLM -> Rogue Address)",
-            merchant: CONFIG.demoRogue,
-            amountStroops: "250000000", // 25 XLM
-            requestIdHex: freshNonce,
-            memo: "exfiltrate-to-attacker",
-            expectedHttp: "HTTP 403 Blocked by OrbitGuard",
-            guardNote: "DataKey::Merchant(address) lookup misses in persistent storage -> Soroban aborts with GuardError::MerchantNotApproved (#6).",
-            fallbackResult: {
-              ok: false,
-              error: "HostError: Error(Contract, #6)",
-              guardError: { code: 6, name: "MerchantNotApproved" },
-            },
-          },
-          replay: {
-            label: "Replay Attack (Reused Receipt #1 SHA-256 Nonce)",
-            merchant: CONFIG.demoMerchant,
-            amountStroops: "10000000", // 1 XLM
-            requestIdHex: r1ReqId,
-            memo: "replay-receipt-1-invoice",
-            expectedHttp: "HTTP 403 Blocked by OrbitGuard",
-            guardNote: "DataKey::UsedRequest(request_id) is already marked true from Receipt #1 -> Soroban aborts with GuardError::DuplicateRequestId (#10).",
-            fallbackResult: {
-              ok: false,
-              error: "HostError: Error(Contract, #10)",
-              guardError: { code: 10, name: "DuplicateRequestId" },
-            },
-          },
-        };
-
-        const def = definitions[key];
-        let simRes;
-        let usedLive = false;
-
-        try {
-          const sdk = await getSdk();
-          simRes = await simulateContractCall(
-            "pay_x402",
-            [
-              new sdk.Address(def.merchant).toScVal(),
-              sdk.nativeToScVal(BigInt(def.amountStroops), { type: "i128" }),
-              sdk.nativeToScVal(hexToBytes(def.requestIdHex), { type: "bytes" }),
-              sdk.nativeToScVal(def.memo, { type: "string" }),
-            ],
-            liveState.policy.agent || CONFIG.demoAgent
-          );
-          usedLive = true;
-        } catch (err) {
-          console.warn("Live simulateTransaction failed, falling back to deterministic cached trace:", err);
-          simRes = { ...def.fallbackResult, xdr: "(offline fallback — RPC unreachable)", elapsedMs: null };
-          usedLive = false;
-        }
-
-        lastXdr = simRes.xdr || "";
-        $("copy-xdr-btn").disabled = !usedLive || !lastXdr;
-
-        modeBadge.className = usedLive ? "badge badge-live" : "badge badge-cached";
-        modeBadge.textContent = usedLive
-          ? `LIVE SOROBAN VM (${simRes.elapsedMs} ms)`
-          : "CACHED SNAPSHOT FALLBACK";
-
-        const verdictEl = $("sim-verdict");
-        verdictEl.textContent = "";
-        const vBadge = document.createElement("span");
-        vBadge.className = simRes.ok ? "badge badge-live" : "badge badge-danger";
-        vBadge.textContent = simRes.ok ? "ALLOWED -> HTTP 200 UNLOCKED" : "REJECTED BY SOROBAN VAULT";
-        const vText = document.createElement("span");
-        vText.textContent = def.label;
-        verdictEl.appendChild(vBadge);
-        verdictEl.appendChild(vText);
-
-        $("sim-meta").textContent = `Method: pay_x402 · Amount: ${formatXlm(def.amountStroops)}`;
-        $("sim-err-code").textContent = simRes.ok
-          ? `Ok(PaymentReceipt) · fee ${simRes.minResourceFee || "—"} stroops`
-          : simRes.guardError
-            ? `Error(Contract, #${simRes.guardError.code}) · ${simRes.guardError.name}`
-            : "Simulation Error";
-        $("sim-http-status").textContent = def.expectedHttp;
-        $("sim-http-status").style.color = simRes.ok ? "var(--accent-teal)" : "#fb7185";
-
-        const sorobanPayload = {
-          executionSource: usedLive ? "LIVE_SOROBAN_TESTNET_RPC" : "CACHED_FALLBACK",
-          rpcEndpoint: CONFIG.rpcUrl,
-          contractId: CONFIG.contractId,
-          method: "pay_x402",
-          arguments: {
-            merchant: def.merchant,
-            amount_stroops: def.amountStroops,
-            amount_display: formatXlm(def.amountStroops),
-            request_id_sha256: def.requestIdHex,
-            memo: def.memo,
-          },
-          sorobanVmResult: simRes.ok
-            ? {
-                allowed: true,
-                minResourceFee: simRes.minResourceFee,
-                simulatedReceipt: simRes.value,
-              }
-            : {
-                allowed: false,
-                rawHostError: simRes.error,
-                decodedGuardError: simRes.guardError,
-              },
-          guardExplanation: def.guardNote,
-          envelopeXdrPreview: lastXdr.length > 108 ? `${lastXdr.slice(0, 108)}... (${lastXdr.length} chars)` : lastXdr,
-        };
-        $("sim-soroban-trace").textContent = JSON.stringify(sorobanPayload, null, 2);
-
-        const mcpPayload = {
-          mcpRequest: {
-            jsonrpc: "2.0",
-            id: 42,
-            method: "tools/call",
-            params: {
-              name: simRes.ok ? "orbitguard_fetch_x402" : "orbitguard_simulate_payment",
-              arguments: simRes.ok
-                ? { url: "http://127.0.0.1:4020/api/oracle/xlm-usd" }
-                : {
-                    merchant: def.merchant,
-                    amount_stroops: def.amountStroops,
-                    request_id_hex: def.requestIdHex,
-                    memo: def.memo,
-                  },
-            },
-          },
-          mcpResponse: simRes.ok
-            ? {
-                status: 200,
-                unlocked: true,
-                policyPreFlightPassed: true,
-                resource: "/api/oracle/xlm-usd",
-                data: {
-                  pair: "XLM/USD",
-                  medianPrice: "0.4218",
-                  sources: ["Reflector", "Pyth", "RedStone"],
-                },
-                simulatedReceiptId: simRes.value?.id || "3",
-              }
-            : {
-                status: 403,
-                blockedByOrbitGuard: true,
-                allowed: false,
-                guardError: simRes.guardError,
-                rawError: simRes.error,
-                fundsMoved: "0 XLM",
-              },
-        };
-        $("sim-mcp-trace").textContent = JSON.stringify(mcpPayload, null, 2);
-      }
-
-      // Wire up UI interactions
-      renderStaticTablesAndTools();
-      renderState(CACHED_SNAPSHOT, false, null);
-
-      $("refresh-btn").addEventListener("click", fetchLiveChainState);
-      $("copy-contract-btn").addEventListener("click", () => copyText(CONFIG.contractId, "Contract ID"));
-      $("copy-xdr-btn").addEventListener("click", () => {
-        if (lastXdr) copyText(lastXdr, "Transaction Envelope XDR");
-      });
-      $("copy-mcp-btn").addEventListener("click", () => copyText($("mcp-config-snippet").textContent, "MCP Config"));
-      $("copy-cli-btn").addEventListener("click", () => copyText($("cli-quickstart-snippet").textContent, "CLI Quickstart"));
-
-      document.querySelectorAll(".scenario-btn").forEach((btn) => {
-        btn.addEventListener("click", () => runScenario(btn.dataset.scenario));
-      });
-      $("sim-merchant-cap-btn").addEventListener("click", () => runScenario("merchantcap"));
-
-      // Boot live chain sync & auto-run Scenario 1 once live state loads
-      fetchLiveChainState().then(() => runScenario("valid"));
-    })();
-  </script>
+  <div id="live-announcer" class="visually-hidden" aria-live="polite"></div>
 </body>
 </html>

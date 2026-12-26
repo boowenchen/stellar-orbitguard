@@ -1,0 +1,17 @@
+[package]
+name = "orbitguard-pq-owner"
+version = "3.0.0"
+edition = "2021"
+license = "MIT"
+description = "Minimal NIST FIPS-204 ML-DSA-65 post-quantum Soroban Custom Account serving as the sole cold Owner of OrbitGuardAccount (Protocol 30 CAP-87)."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+ml-dsa = "0.1.3"
