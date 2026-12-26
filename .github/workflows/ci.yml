@@ -30,7 +30,7 @@ jobs:
       - name: Run Clippy (-D warnings)
         run: cargo clippy --workspace --all-targets -- -D warnings
 
-      - name: Run 30 real-signature Soroban + ML-DSA-65 + proptest tests
+      - name: Run 30 Soroban + ML-DSA-65 + proptest tests (26 real-sig + 4 window/TTL)
         run: cargo test --workspace -- --nocapture
 
       - name: Install stellar-cli v30.0.1 & build optimized Protocol 30 WASMs (SEP-55)

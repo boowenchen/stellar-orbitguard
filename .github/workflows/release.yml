@@ -1,0 +1,96 @@
+name: Publish V3 Release
+
+on:
+  push:
+    tags:
+      - 'v3.*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish-release:
+    name: Build WASMs & Publish V3 Latest Release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain (wasm32v1-none)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32v1-none
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install stellar-cli v30.0.1 & build optimized Protocol 30 WASMs
+        run: |
+          curl -fsSL https://github.com/stellar/stellar-cli/releases/download/v30.0.1/stellar-cli-30.0.1-x86_64-unknown-linux-gnu.tar.gz | tar -xz -C /usr/local/bin stellar
+          stellar contract build --optimize
+          mkdir -p dist-wasm
+          cp target/wasm32v1-none/release/orbitguard_account.wasm dist-wasm/
+          cp target/wasm32v1-none/release/orbitguard_pq_owner.wasm dist-wasm/
+          sha256sum dist-wasm/*.wasm | tee dist-wasm/SHA256SUMS.txt
+
+      - name: Mark legacy v1.0.0 release as pre-release archive
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          V1_ID=$(gh api repos/${{ github.repository }}/releases/tags/v1.0.0 --jq '.id' 2>/dev/null || true)
+          if [ -n "$V1_ID" ]; then
+            BODY=$(gh api repos/${{ github.repository }}/releases/$V1_ID --jq '.body')
+            if ! echo "$BODY" | grep -q "Legacy v1.0.0 archive"; then
+              NEW_BODY="> **Legacy v1.0.0 archive (excluded from V3 judging).** See the latest clean-room Protocol 30 release: **v3.0.0**.\n\n$BODY"
+              gh api -X PATCH repos/${{ github.repository }}/releases/$V1_ID \
+                -F prerelease=true \
+                -f name="Stellar OrbitGuard v1.0.0 (Legacy Pre-Window Archive)" \
+                -f body="$(printf '%b' "$NEW_BODY")"
+            else
+              gh api -X PATCH repos/${{ github.repository }}/releases/$V1_ID -F prerelease=true
+            fi
+          fi
+
+      - name: Publish V3 Latest Release with WASM Artifacts
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME:-v3.0.0}"
+          if [[ "$TAG" != v3.* ]]; then TAG="v3.0.0"; fi
+          sed 's/^          //' <<'EOF' > release-notes.md
+          ## Stellar OrbitGuard V3 — The AI Agent Smart Account You Can Hand the Private Key To
+
+          Clean-room **Stellar Soroban Protocol 30** (CAP-67, CAP-84, CAP-87) Smart Account + Sole NIST FIPS-204 ML-DSA-65 Cold Owner for autonomous AI agent payments.
+
+          - **Live Zero-Wallet Judge Arena:** https://boowenchen.github.io/stellar-orbitguard/
+          - **106-Second Walkthrough Video:** https://youtu.be/ZvvEtq7klPE
+          - **One-Command Judge Verification:** `npm ci && npm test && npm run judge && npm run judge:mainnet`
+
+          ### Live Protocol 30 Mainnet Proof (`$5.00` Circle USDC Public-Challenge Vault)
+          - **Smart Account:** [`CBGZ2VEWKEQYB5Y2PCMFXGSOQ6FKFVNMN3LF7ZGERZ6HMBVSDBQ2IDEM`](https://stellar.expert/explorer/public/contract/CBGZ2VEWKEQYB5Y2PCMFXGSOQ6FKFVNMN3LF7ZGERZ6HMBVSDBQ2IDEM) (`0.00001 USDC/pay`, `0.10 USDC/1h`, `0.10 USDC/24h`)
+          - **Sole ML-DSA-65 Cold Owner:** [`CCWLPDGRY7SNXA7GADXF4XR4LHADEXAP2ZR5O4H7DTP2H6LFFFTSWTVJ`](https://stellar.expert/explorer/public/contract/CCWLPDGRY7SNXA7GADXF4XR4LHADEXAP2ZR5O4H7DTP2H6LFFFTSWTVJ) (`1,952 B` FIPS-204 pk, `3.94M` CPU / `0.99%` Soroban limit)
+          - **Live Mainnet Agent Payment (`0.00001 USDC` via `__check_auth`, `12,762` stroops settled, Ledger 66202749):** [`b638e08e…a8847131`](https://stellar.expert/explorer/public/tx/b638e08e3f79311fabae4ae565df2c66f1d240f0bffb61f2aa7f3e81a8847131)
+          - **`$5.00` Circle USDC Funding TX:** [`ebfdb80e…0866a720`](https://stellar.expert/explorer/public/tx/ebfdb80ef62050ffba1b705d44b2d9071a5eb2ce047fd4f32a178ccb0866a720)
+          - **ML-DSA-65 Governance TX (`approve_merchant`):** [`8b44f3e7…d1d39280`](https://stellar.expert/explorer/public/tx/8b44f3e71b7f2c621531790cd1d260fef5eb080f70ea8b82f2db5569d1d39280)
+          - **ML-DSA-65 Cold Recovery TX (`pause -> withdraw $0.01 -> unpause`):** [`61532873…5f862d03`](https://stellar.expert/explorer/public/tx/6153287356d7377dacc0a8f149377df73eb6eb43d29256b118d016365f862d03)
+
+          ### Live Protocol 30 Testnet x402 Proof (`12,382` stroops settled · Zero Custom Facilitator)
+          - **Paid Official SDF `stellar.org/x402-demo` (HTTP 402 → 200):** [`fc3ecd86…575f09c`](https://stellar.expert/explorer/testnet/tx/fc3ecd862b25baf5b42448dfdae7a5bd492d8cd40e43231485335fe7f575f09c)
+          - **Official Coinbase `x402.org` Facilitator:** [`84aaba32…a87b78116`](https://stellar.expert/explorer/testnet/tx/84aaba32445ff264269c5cfd4213ddd3521f7f776cf4984d90c084da87b78116)
+          - **Official OpenZeppelin Channels Facilitator:** [`1b3b6c38…ea27e017f`](https://stellar.expert/explorer/testnet/tx/1b3b6c3845e4f9bf4ce6718900b351d263767f66df5a3b569665dbaea27e017f)
+          - **CAP-84 `MuxedAddress` Canonical Settlement:** [`f2b8533f…06363f33`](https://stellar.expert/explorer/testnet/tx/f2b8533f86a08d570a43b939a96fd0d2b298f546a13b7252a1a5faf906363f33)
+
+          ### Verification Summary
+          - `cargo test --workspace`: **30/30 PASS** (26 real-signature + 4 window/TTL tests, 0 `mock_all_auths`, 0 Clippy warnings)
+          - `npm test`: **8/8 PASS** (includes zero-secret `S...` scan)
+          - `npm run judge`: **16/16 PASS** (Testnet) · `npm run judge:mainnet`: **13/13 PASS** (Mainnet)
+          - Deployed WASM SHA-256 (Windows `stellar-cli 30.0.1`): `orbitguard_account.wasm` = `ac7ab562bdf3ee8b9fca84d214280b4c897de216c4fa8e7a677c05d147fc861e`; `orbitguard_pq_owner.wasm` = `38cd3e45d57ad2f0b9765297a79ac49bb1dd9a47b09155cc9648d5ea0f0d92fe`. Attached assets are Linux CI builds from the exact same source commit.
+          EOF
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "Stellar OrbitGuard V3 ($TAG) — Protocol 30 Smart Account & ML-DSA-65" --notes-file release-notes.md --latest
+            gh release upload "$TAG" dist-wasm/orbitguard_account.wasm dist-wasm/orbitguard_pq_owner.wasm dist-wasm/SHA256SUMS.txt --clobber
+          else
+            gh release create "$TAG" dist-wasm/orbitguard_account.wasm dist-wasm/orbitguard_pq_owner.wasm dist-wasm/SHA256SUMS.txt \
+              --title "Stellar OrbitGuard V3 ($TAG) — Protocol 30 Smart Account & ML-DSA-65" \
+              --notes-file release-notes.md \
+              --latest
+          fi
