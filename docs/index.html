@@ -313,13 +313,13 @@
           <div class="pq-stats-grid">
             <div class="stat-box">
               <div class="stat-box-label">Measured Protocol 30 CPU</div>
-              <div class="stat-box-val" id="pq-stat-cpu">2.54M CPU insns</div>
-              <div class="stat-box-sub">0.63% of 400M Testnet limit</div>
+              <div class="stat-box-val" id="pq-stat-cpu">3.94M CPU insns</div>
+              <div class="stat-box-sub">0.99% of 400M Soroban limit</div>
             </div>
             <div class="stat-box">
               <div class="stat-box-label">Measured Governance Tx Size</div>
-              <div class="stat-box-val" id="pq-stat-size">~4.0 KB tx</div>
-              <div class="stat-box-sub">3.0% of 132 KB limit</div>
+              <div class="stat-box-val" id="pq-stat-size">~4.1 KB tx</div>
+              <div class="stat-box-sub">3.1% of 132 KB limit</div>
             </div>
             <div class="stat-box">
               <div class="stat-box-label">Domain Context</div>
@@ -359,11 +359,11 @@
           <div class="cta-row">
             <button type="button" class="btn btn-secondary btn-sm" id="btn-verify-pq-pk">Verify 1,952 B PK on RPC</button>
             <button type="button" class="btn btn-secondary btn-sm" id="btn-verify-pq-tx">Verify Governance Tx</button>
-            <button type="button" class="btn btn-primary btn-sm" id="btn-test-pq-corrupt">Test Corrupted ML-DSA-65 Sig</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-test-pq-corrupt">Test Forged ML-DSA-65 Sig</button>
           </div>
 
           <div class="pq-verify-output" id="pq-verify-output" aria-live="polite">
-            Ready to inspect live PqOwner public key, governance receipt, or enforcing rejection of a corrupted 3,309-byte FIPS-204 signature.
+            Ready to inspect live PqOwner public key, governance receipt, or enforcing rejection of a forged/malformed 3,309-byte FIPS-204 signature (true 1-bit flip tests run in Rust).
           </div>
         </div>
       </div>
@@ -373,7 +373,7 @@
     <section id="architecture" class="section-block" aria-labelledby="arch-heading">
       <div class="section-head">
         <h2 id="arch-heading">Verified Architecture &amp; Honest Known Limits</h2>
-        <p class="section-sub">Audited engineering trade-offs, exact OpenZeppelin <span class="mono">stellar-contracts</span> (<span class="mono">main</span>) differences, and explicit security boundaries.</p>
+        <p class="section-sub">Verified engineering trade-offs, exact OpenZeppelin <span class="mono">stellar-contracts</span> (<span class="mono">main</span>) differences, and explicit security boundaries.</p>
       </div>
 
       <div class="arch-grid">
@@ -389,20 +389,20 @@
               </thead>
               <tbody>
                 <tr>
-                  <th>1. Canonical Muxed Allowlist</th>
-                  <td>Normalizes CAP-84 <span class="mono">MuxedAddress</span> (<span class="mono">G…</span>/<span class="mono">C…</span>/<span class="mono">M…</span>/<span class="mono">W…</span>) via <span class="mono">to_muxed.address()</span> so one merchant entry covers all dynamic invoice sub-addresses.</td>
+                  <th>1. Canonical Wildcard Muxed Allowlist</th>
+                  <td>Unlike OZ <span class="mono">recipient_guard</span> (which matches exact <span class="mono">MuxedAddress</span> including muxed ID), OrbitGuard normalizes CAP-84 <span class="mono">G…</span>/<span class="mono">C…</span>/<span class="mono">M…</span>/<span class="mono">W…</span> via <span class="mono">to_muxed.address()</span> so one merchant entry covers all dynamic invoice IDs.</td>
                 </tr>
                 <tr>
-                  <th>2. Per-Payment &amp; Per-Merchant Caps</th>
-                  <td>Enforces both global <span class="mono">max_per_payment</span> and per-merchant <span class="mono">MerchantRule.max_per_payment</span> inside <span class="mono">__check_auth</span> alongside 1h/24h windows.</td>
+                  <th>2. Built-In Dual 1h + 24h Ring Window</th>
+                  <td>Extends the 24+1 full-weight ring pattern with coupled 2-slot 1h burst and 25-bucket 24h caps plus global &amp; per-merchant <span class="mono">max_per_payment</span> in one fixed 400-byte entry and lossless O(1) pause.</td>
                 </tr>
                 <tr>
-                  <th>3. Lossless Emergency Pause</th>
-                  <td>Single atomic <span class="mono">config.paused</span> flag freezes agent spending while keeping all merchant allowlists and limits intact across pause/resume.</td>
+                  <th>3. Zero-Event Native x402 <span class="mono">__check_auth</span></th>
+                  <td>Emits 0 contract events inside <span class="mono">__check_auth</span> and accepts native <span class="mono">@stellar/stellar-sdk</span> signatures, verified live on Coinbase <span class="mono">x402.org</span>, OpenZeppelin Channels, and <span class="mono">stellar.org/x402-demo</span>.</td>
                 </tr>
                 <tr>
-                  <th>4. Standard <span class="mono">authorizeEntry</span> Passthrough</th>
-                  <td>Accepts the native <span class="mono">Vec&lt;{ public_key, signature }&gt;</span> emitted by <span class="mono">@stellar/stellar-sdk</span> with zero events inside <span class="mono">__check_auth</span> for drop-in x402 / OZ Channels compatibility.</td>
+                  <th>4. Sole FIPS-204 ML-DSA-65 Cold Owner</th>
+                  <td>Dedicated 86-SLOC (112-line) Protocol 30 <span class="mono">ml_dsa_65_verify</span> cold owner (<span class="mono">orbitguard.pq.v3</span>) with zero Ed25519 owner backdoor and 2-party <span class="mono">transfer_owner</span>.</td>
                 </tr>
               </tbody>
             </table>

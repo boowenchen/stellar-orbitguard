@@ -113,7 +113,7 @@ fn test_pq_owner_valid_ml_dsa_65_self_rotation() {
 }
 
 #[test]
-#[should_panic]
+#[should_panic(expected = "Error(Crypto, InvalidInput)")]
 fn test_pq_owner_rejects_1bit_corrupted_signature() {
     let env = Env::default();
     env.ledger().set_sequence_number(100);
@@ -134,7 +134,7 @@ fn test_pq_owner_rejects_1bit_corrupted_signature() {
 }
 
 #[test]
-#[should_panic]
+#[should_panic(expected = "Error(Crypto, InvalidInput)")]
 fn test_pq_owner_rejects_wrong_domain_context() {
     let env = Env::default();
     env.ledger().set_sequence_number(100);
@@ -155,7 +155,7 @@ fn test_pq_owner_rejects_wrong_domain_context() {
 }
 
 #[test]
-#[should_panic]
+#[should_panic(expected = "Error(Crypto, InvalidInput)")]
 fn test_pq_owner_rejects_wrong_ml_dsa_key() {
     let env = Env::default();
     env.ledger().set_sequence_number(100);

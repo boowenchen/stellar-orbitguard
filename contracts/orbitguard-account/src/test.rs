@@ -415,8 +415,8 @@ fn test_transfer_owner_requires_both_old_and_new_owner_auth() {
 }
 
 #[test]
-fn test_window_defeats_opus_1_999x_boundary_counterexample() {
-    // Opus 5.6 exact counterexample against linear-weighted counters:
+fn test_window_defeats_1_999x_boundary_counterexample() {
+    // Boundary counterexample against linear-weighted counters:
     // L = 1000; spend 1000 at t = 3599s, then try to spend 1 at t = 89998s (86,399s later).
     // With 25-bucket full-weight sum, BOTH slots fall inside the 25 active slots -> STRICTLY REJECTED!
     let mut w = WindowModel::empty(0);

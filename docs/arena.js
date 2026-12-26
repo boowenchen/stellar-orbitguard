@@ -377,7 +377,7 @@
   }
 
   // ==========================================================================
-  // Diagnostic Event & Footprint Decoders (Opus 5.6 Finding #5 + Risk #6)
+  // Diagnostic Event & Footprint Decoders
   // ==========================================================================
 
   function decodeDiagnosticEvents(eventsB64 = []) {
@@ -641,10 +641,10 @@
     let nonceStr = "";
 
     if (signerMode === "pq-corrupted") {
-      // Build a 3,309-byte corrupted ML-DSA-65 signature (all zeros with flipped LSB) for PqOwner
+      // Build a forged / malformed 3,309-byte ML-DSA-65 payload (never a real cold key signature) for PqOwner
       const corruptedSig = new Uint8Array(3309);
       corruptedSig[0] = 0x01;
-      signatureHex = `${bytesToHex(corruptedSig.slice(0, 16))}… (3,309 bytes, corrupted)`;
+      signatureHex = `${bytesToHex(corruptedSig.slice(0, 16))}… (3,309 bytes, forged)`;
       signedEntry = await sdk.authorizeInvocation({
         signer: async () => ({
           signatureScVal: sdk.nativeToScVal(corruptedSig, { type: "bytes" })
@@ -1531,11 +1531,12 @@
     $("btn-test-pq-corrupt").disabled = !net.accountId || !ownerId;
 
     // Settlement Evidence Strip
-    const settleTx =
-      rec.ozChannelSettlementTx || rec.x402SettlementTx || rec.fundingTx || "";
+    const settleTx = isMainnet
+      ? (rec.mainnetAgentPaymentTx || rec.fundingTx || "")
+      : (rec.sdfOfficialDemoSettlementTx || rec.ozChannelSettlementTx || rec.x402SettlementTx || rec.fundingTx || "");
     const settleTitle = isMainnet
-      ? "Mainnet Vault Funding & Verified Receipt"
-      : "Live Testnet Settlement Receipt (OZ Channels / x402)";
+      ? "Mainnet Live Agent Payment Receipt (0.00001 USDC via __check_auth · 12,762 stroops)"
+      : "Live Testnet Settlement Receipt (SDF stellar.org/x402-demo · 12,382 stroops)";
     $("settlement-title").textContent = settleTitle;
     const settleLink = $("link-settlement-explorer");
     const settleBtn = $("btn-verify-settlement");
@@ -1911,16 +1912,16 @@
       const net = getNetConfig();
       const ownerId = state.liveConfig?.owner || net.pqOwnerId;
       if (!net.accountId || !ownerId) return;
-      out.textContent = "Signing vault.set_paused(true) with a 1-bit corrupted 3,309-byte ML-DSA-65 signature and firing enforcing RPC…";
+      out.textContent = "Signing vault.set_paused(true) with a forged / malformed 3,309-byte ML-DSA-65 signature and firing enforcing RPC…";
       const res = await runEnforcingSimulation({
         id: "PQ-TAMPER",
-        title: "Corrupted ML-DSA-65 Sig (set_paused)",
+        title: "Forged ML-DSA-65 Sig (set_paused)",
         contractId: net.accountId,
         fnName: "set_paused",
         credentialContractId: ownerId,
         signerMode: "pq-corrupted",
         argsScVal: [sdk.nativeToScVal(true, { type: "bool" })],
-        argsDisplay: ["paused: true", "sig: 3,309-byte corrupted FIPS-204 payload"]
+        argsDisplay: ["paused: true", "sig: 3,309-byte forged/malformed FIPS-204 payload"]
       });
       out.textContent = `${res.badgeLabel} (${res.latencyMs}ms · Ledger #${res.latestLedger}) · ${res.detail} — ${res.layerExplanation}`;
     });
@@ -1961,6 +1962,9 @@
     state.activeNetwork = networkKey;
     state.results.clear();
     state.latestLedger = 0;
+    state.liveBalance = null;
+    state.liveConfig = null;
+    state.liveWindow = null;
 
     const net = getNetConfig();
     const { keypair, pkHex } = await derivePublicChallengeKeypair(

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Stellar OrbitGuard V3 — Audited Canonical Deployment & Verification Runner
+ * Stellar OrbitGuard V3 — Canonical Deployment & Verification Runner
  *
- * Implements all Opus 5.6 Pre-Mainnet Audit mandatory safety gates:
+ * Implements pre-Mainnet deployment safety gates:
  * 1. Persist-Before-Deploy: generates ML-DSA-65 + merchant + deployer keys, writes to an external
  *    secrets file outside git, reloads from disk, and verifies ML-DSA-65 sign/verify round-trip
  *    BEFORE any contract deployment or funding transaction.
@@ -115,7 +115,7 @@ function runStellarCli(cliArgs) {
 }
 
 /**
- * Opus Audit Mandatory Gate #1:
+ * Deployment Safety Gate #1:
  * Generate or load keys -> persist to disk -> reload from disk -> verify ML-DSA-65 sign/verify.
  */
 function ensureAndVerifySecrets(secretsFile, network) {
@@ -525,7 +525,7 @@ async function main() {
     ],
   });
 
-  // 2. Opus Audit Mandatory Gate #2: Canary 0.01 USDC deposit -> set_paused(true) -> withdraw -> set_paused(false)
+  // 2. Deployment Safety Gate #2: Canary 0.01 USDC deposit -> set_paused(true) -> withdraw -> set_paused(false)
   const canaryDeposit = await transferSacFromDeployer(
     server, net.networkPassphrase, secrets.deployerKp, net.usdcSac, accountId, "100000"
   );

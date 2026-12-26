@@ -17,7 +17,7 @@ Even if the agent's Ed25519 key is exposed, the Soroban VM deterministically rej
 
 ## 1. MCP Server Connection
 
-Start the zero-dependency stdio JSON-RPC 2.0 MCP server (unbound to any single contract):
+Start the stdio JSON-RPC 2.0 MCP server (Node.js ESM, unbound to any single contract):
 
 ```json
 {

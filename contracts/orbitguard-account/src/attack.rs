@@ -10,7 +10,7 @@ use soroban_sdk::{
 };
 
 /// Adversarial wrapper contract attempting multiple `SAC.transfer` calls inside a single tx
-/// (Opus 5.6 Finding #4: tests multi-entry tx bounded strictly by sliding window caps).
+/// (tests multi-entry tx bounded strictly by sliding window caps).
 #[contract]
 pub struct MultiTransferWrapper;
 
@@ -24,7 +24,7 @@ impl MultiTransferWrapper {
 }
 
 #[test]
-#[should_panic]
+#[should_panic(expected = "Error(Contract, #12)")]
 fn a01_rogue_unapproved_recipient_rejected() {
     let mut h = TestHarness::new(500, 1_000, 2_000);
     let m = h.merchant.clone();
@@ -34,7 +34,7 @@ fn a01_rogue_unapproved_recipient_rejected() {
 }
 
 #[test]
-#[should_panic]
+#[should_panic(expected = "Error(Contract, #13)")]
 fn a02_exceeds_max_per_payment_rejected() {
     let mut h = TestHarness::new(500, 1_000, 2_000);
     let m = h.merchant.clone();
@@ -43,7 +43,7 @@ fn a02_exceeds_max_per_payment_rejected() {
 }
 
 #[test]
-#[should_panic]
+#[should_panic(expected = "Error(Contract, #14)")]
 fn a03_exceeds_per_merchant_cap_rejected() {
     let mut h = TestHarness::new(500, 1_000, 2_000);
     let m = h.merchant.clone();
@@ -52,7 +52,7 @@ fn a03_exceeds_per_merchant_cap_rejected() {
 }
 
 #[test]
-#[should_panic]
+#[should_panic(expected = "Error(Contract, #15)")]
 fn a04_cross_hour_boundary_burst_2x_rejected() {
     let mut h = TestHarness::new(500, 500, 2_000);
     let m = h.merchant.clone();
@@ -68,7 +68,7 @@ fn a04_cross_hour_boundary_burst_2x_rejected() {
 }
 
 #[test]
-#[should_panic]
+#[should_panic(expected = "Error(Contract, #16)")]
 fn a05_cross_midnight_24h_boundary_clustering_rejected() {
     let mut h = TestHarness::new(1_000, 1_000, 1_000);
     let m = h.merchant.clone();
@@ -85,7 +85,7 @@ fn a05_cross_midnight_24h_boundary_clustering_rejected() {
 }
 
 #[test]
-fn a06_dust_dos_1000_tiny_payments_do_not_break_or_bypass_caps() {
+fn a06_dust_dos_500_tiny_payments_do_not_break_or_bypass_caps() {
     let mut h = TestHarness::new(10, 500, 500);
     let m = h.merchant.clone();
     h.pq_approve_merchant(&m, 10);
@@ -101,7 +101,7 @@ fn a06_dust_dos_1000_tiny_payments_do_not_break_or_bypass_caps() {
 }
 
 #[test]
-#[should_panic]
+#[should_panic(expected = "Error(Contract, #10)")]
 fn a07_hidden_sac_approve_laundering_rejected() {
     let mut h = TestHarness::new(500, 1_000, 2_000);
     let m = h.merchant.clone();
@@ -127,7 +127,7 @@ fn a07_hidden_sac_approve_laundering_rejected() {
 }
 
 #[test]
-#[should_panic]
+#[should_panic(expected = "Error(Contract, #10)")]
 fn a08_malicious_sac_burn_rejected() {
     let mut h = TestHarness::new(500, 1_000, 2_000);
     let inv = h.build_fn_invocation(
@@ -146,7 +146,7 @@ fn a08_malicious_sac_burn_rejected() {
 }
 
 #[test]
-#[should_panic]
+#[should_panic(expected = "Error(Contract, #9)")]
 fn a09_disallowed_secondary_token_rejected() {
     let mut h = TestHarness::new(500, 1_000, 2_000);
     let m = h.merchant.clone();
@@ -179,7 +179,7 @@ fn a09_disallowed_secondary_token_rejected() {
 }
 
 #[test]
-#[should_panic]
+#[should_panic(expected = "Error(Contract, #3)")]
 fn a10_zero_amount_transfer_rejected() {
     let mut h = TestHarness::new(500, 1_000, 2_000);
     let m = h.merchant.clone();
@@ -188,7 +188,7 @@ fn a10_zero_amount_transfer_rejected() {
 }
 
 #[test]
-#[should_panic]
+#[should_panic(expected = "Unauthorized function call for address")]
 fn a11_agent_cannot_escalate_to_update_limits() {
     let mut h = TestHarness::new(500, 1_000, 2_000);
     let inv = h.build_fn_invocation(
@@ -208,7 +208,7 @@ fn a11_agent_cannot_escalate_to_update_limits() {
 }
 
 #[test]
-#[should_panic]
+#[should_panic(expected = "Unauthorized function call for address")]
 fn a12_agent_cannot_call_owner_withdraw() {
     let mut h = TestHarness::new(500, 1_000, 2_000);
     let rogue = h.rogue.clone();
@@ -228,7 +228,7 @@ fn a12_agent_cannot_call_owner_withdraw() {
 }
 
 #[test]
-#[should_panic]
+#[should_panic(expected = "Error(Contract, #4)")]
 fn a13_paused_vault_blocks_compliant_payment() {
     let mut h = TestHarness::new(500, 1_000, 2_000);
     let m = h.merchant.clone();
@@ -250,7 +250,7 @@ fn a14_pause_and_resume_preserves_allowlist_and_limits() {
 }
 
 #[test]
-#[should_panic]
+#[should_panic(expected = "Error(Contract, #6)")]
 fn a15_wrong_ed25519_signer_rejected() {
     let mut h = TestHarness::new(500, 1_000, 2_000);
     let m = h.merchant.clone();
@@ -320,7 +320,7 @@ fn a16_multi_entry_wrapper_still_strictly_bounded_by_sliding_window() {
 }
 
 #[test]
-#[should_panic]
+#[should_panic(expected = "Error(Crypto, InvalidInput)")]
 fn a17_ml_dsa_65_corrupted_sig_cannot_withdraw() {
     let mut h = TestHarness::new(500, 1_000, 2_000);
     let rogue = h.rogue.clone();
@@ -340,7 +340,7 @@ fn a17_ml_dsa_65_corrupted_sig_cannot_withdraw() {
 }
 
 #[test]
-#[should_panic]
+#[should_panic(expected = "Unauthorized function call for address")]
 fn a18_transfer_owner_without_new_owner_auth_rejected() {
     let mut h = TestHarness::new(500, 1_000, 2_000);
     let dead_addr = Address::generate(&h.env);

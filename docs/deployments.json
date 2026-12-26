@@ -43,7 +43,8 @@
       "pqUnpauseTx": "cdbe7757ccaa80e4fd3a2b672784948180f1cb6a935f5d7d2a7ce865e8c414e9",
       "pqCpuInstructions": 3942893,
       "pqTxBytes": 4176,
-      "agentTransferResourceFeeStroops": 17270
+      "agentTransferResourceFeeStroops": 17270,
+      "x402SettledFeeStroops": 12382
     },
     "wasmSha256": {
       "orbitguardAccount": "ac7ab562bdf3ee8b9fca84d214280b4c897de216c4fa8e7a677c05d147fc861e",
@@ -76,6 +77,8 @@
     },
     "verifiedReceipts": {
       "fundingTx": "ebfdb80ef62050ffba1b705d44b2d9071a5eb2ce047fd4f32a178ccb0866a720",
+      "mainnetAgentPaymentTx": "b638e08e3f79311fabae4ae565df2c66f1d240f0bffb61f2aa7f3e81a8847131",
+      "mainnetAgentPaymentFeeStroops": 12762,
       "canaryDepositTx": "79f40bfb449fbc5526d7e92c17663a03971d92b0bc78ad54156bae0f8562a2b3",
       "pqGovernanceTx": "8b44f3e71b7f2c621531790cd1d260fef5eb080f70ea8b82f2db5569d1d39280",
       "pqGovernanceAction": "approve_merchant",
