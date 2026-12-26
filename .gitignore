@@ -1,6 +1,5 @@
 # Rust / Soroban build outputs
 target/
-Cargo.lock
 test_snapshots/
 
 # Node
